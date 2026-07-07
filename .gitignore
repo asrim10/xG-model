@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+env/
+*.egg
+
+# Python model pickles — ignore all except the 3 essential ultimate model files
+*.pkl
+!ultimate_xg_model.pkl
+!ultimate_xg_scaler.pkl
+!ultimate_xg_features.pkl
+
+# Large dataset (112MB — too big for git)
+premier_league_xg_dataset_large_new.csv
+
+# Next.js / Node
+frontend/.next/
+frontend/node_modules/
+frontend/out/
+frontend/.env.local
+frontend/.env*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/tmp/
