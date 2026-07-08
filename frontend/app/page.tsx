@@ -139,6 +139,32 @@ export default function Home() {
     })
   }, [])
 
+  // Keyboard shortcuts — use refs to avoid re-registering listener on every render
+  const penaltySetupRef = useRef(handlePenaltySetup)
+  const calculateRef = useRef(calculateAll)
+  penaltySetupRef.current = handlePenaltySetup
+  calculateRef.current = calculateAll
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't block browser shortcuts (Cmd/Ctrl+P = Print, Cmd/Ctrl+C = Copy, etc.)
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      // Don't trigger when typing in form controls
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault()
+        penaltySetupRef.current()
+      } else if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault()
+        calculateRef.current()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, []) // Empty deps — refs keep the callbacks fresh
+
   const handleReset = () => {
     setShotParams(DEFAULT_SHOT_REQUEST)
     setPsxgParams(DEFAULT_PSXG_REQUEST)
