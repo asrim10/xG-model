@@ -18,6 +18,8 @@ export default function Home() {
   const [zonesLoading, setZonesLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [showVoronoi, setShowVoronoi] = useState(false)
+  const [showXgGrid, setShowXgGrid] = useState(false)
   const [history, setHistory] = useState<{
     params: ShotRequest; psxgParams: PSxGRequest;
     result: XGResponse; psxgResult: PSxGResponse | null
@@ -180,11 +182,33 @@ export default function Home() {
                   ({shotParams.shot_x.toFixed(0)},{shotParams.shot_y.toFixed(0)}) → {shotParams.target_goal === 'right' ? 'RIGHT' : 'LEFT'}
                 </span>
               </div>
+              <div className="flex justify-end gap-2 -mt-1 mb-2">
+                <button
+                  onClick={() => setShowXgGrid(!showXgGrid)}
+                  className={`text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none ${
+                    showXgGrid ? 'bg-[#FF9800] text-black' : 'bg-[#222] text-[#A0A0A0] hover:text-[#F0F0F0]'
+                  }`}
+                  style={{ boxShadow: '2px 2px 0px #000' }}
+                >
+                  📊 xG Grid {showXgGrid ? 'ON' : 'OFF'}
+                </button>
+                <button
+                  onClick={() => setShowVoronoi(!showVoronoi)}
+                  className={`text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none ${
+                    showVoronoi ? 'bg-[#00BCD4] text-black' : 'bg-[#222] text-[#A0A0A0] hover:text-[#F0F0F0]'
+                  }`}
+                  style={{ boxShadow: '2px 2px 0px #000' }}
+                >
+                  🔷 Voronoi {showVoronoi ? 'ON' : 'OFF'}
+                </button>
+              </div>
               <SoccerPitch
                 shot={{ x: shotParams.shot_x, y: shotParams.shot_y }}
                 gk={{ x: shotParams.gk_x, y: shotParams.gk_y }}
                 defenders={shotParams.defenders.map(([x, y]) => ({ x, y }))}
                 targetGoal={shotParams.target_goal}
+                showVoronoi={showVoronoi}
+                showXgGrid={showXgGrid}
                 onMoveShot={(pos) => setShotParams((prev) => ({ ...prev, shot_x: pos.x, shot_y: pos.y }))}
                 onMoveGk={(pos) => setShotParams((prev) => ({ ...prev, gk_x: pos.x, gk_y: pos.y }))}
                 onMoveDefender={(index, pos) => setShotParams((prev) => {
