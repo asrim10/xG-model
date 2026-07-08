@@ -120,6 +120,25 @@ export default function Home() {
     setPsxgParams((prev) => ({ ...prev, gk_x: x, gk_y: y }))
   }, [])
 
+  const handlePenaltySetup = useCallback(() => {
+    setShotParams((prev) => {
+      const toRight = prev.target_goal === 'right'
+      return {
+        ...prev,
+        shot_x: toRight ? 94 : 11,
+        shot_y: 34,
+        gk_x: toRight ? 104 : 1,
+        gk_y: 34,
+        defenders: [],
+        shot_params: {
+          ...prev.shot_params,
+          situation: 'Penalty',
+          bodyPart: prev.shot_params.bodyPart === 'Head' ? 'Right Foot' : prev.shot_params.bodyPart,
+        },
+      }
+    })
+  }, [])
+
   const handleReset = () => {
     setShotParams(DEFAULT_SHOT_REQUEST)
     setPsxgParams(DEFAULT_PSXG_REQUEST)
@@ -183,6 +202,15 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex justify-end gap-2 -mt-1 mb-2">
+                <button
+                  onClick={handlePenaltySetup}
+                  className={`text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none ${
+                    shotParams.shot_params.situation === 'Penalty' ? 'bg-[#EAB308] text-black' : 'bg-[#222] text-[#A0A0A0] hover:text-[#F0F0F0]'
+                  }`}
+                  style={{ boxShadow: '2px 2px 0px #000' }}
+                >
+                  🎯 Penalty
+                </button>
                 <button
                   onClick={() => setShowXgGrid(!showXgGrid)}
                   className={`text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none ${
