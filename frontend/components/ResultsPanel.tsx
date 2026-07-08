@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import type { XGResponse } from '@/lib/types'
 
 interface ResultsPanelProps {
@@ -8,174 +9,167 @@ interface ResultsPanelProps {
   loading: boolean
 }
 
-function StatCard({
-  label,
-  value,
-  unit = '',
-  color = 'emerald',
-  icon,
-}: {
-  label: string
-  value: string | number
-  unit?: string
-  color?: string
-  icon?: string
-}) {
-  const colors: Record<string, string> = {
-    emerald: 'from-emerald-500 to-emerald-600',
-    blue: 'from-blue-500 to-blue-600',
-    orange: 'from-orange-500 to-orange-600',
-    purple: 'from-purple-500 to-purple-600',
-    red: 'from-red-500 to-red-600',
-    amber: 'from-amber-500 to-amber-600',
-    cyan: 'from-cyan-500 to-cyan-600',
+/* ─── HERO xG Scoreboard ─── */
+function ScoreboardXG({ xg }: { xg: number }) {
+  const pct = (xg * 100).toFixed(1)
+  const getBg = () => {
+    if (xg < 0.02) return '#6B7280'
+    if (xg < 0.05) return '#EF4444'
+    if (xg < 0.10) return '#F59E0B'
+    if (xg < 0.25) return '#EAB308'
+    if (xg < 0.50) return '#22C55E'
+    return '#22C55E'
   }
-
   return (
-    <div className="flex flex-col items-center p-4 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-      {icon && <span className="text-lg mb-1">{icon}</span>}
-      <span className={`text-2xl font-bold bg-gradient-to-r bg-clip-text text-transparent ${colors[color] || colors.emerald}`}>
-        {typeof value === 'number' && value < 0.01 ? value.toFixed(4) : typeof value === 'number' ? value.toFixed(2) : value}
-        <span className="text-sm font-normal ml-0.5 text-zinc-500 dark:text-zinc-400">{unit}</span>
+    <div
+      className="brutal flex flex-col items-center py-6 px-8"
+      style={{ background: getBg() }}
+    >
+      <span className="text-6xl font-black leading-none text-black tracking-tighter tabular-nums">
+        {pct}<span className="text-3xl">%</span>
       </span>
-      <span className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{label}</span>
+      <span className="text-xs font-bold text-black/70 uppercase tracking-widest mt-1">
+        Expected Goals (xG)
+      </span>
     </div>
   )
 }
 
-function XGGauge({ xg }: { xg: number }) {
-  const percentage = Math.min(xg * 100, 99)
-  const getColor = () => {
-    if (xg < 0.02) return 'bg-zinc-400'
-    if (xg < 0.05) return 'bg-red-400'
-    if (xg < 0.10) return 'bg-orange-400'
-    if (xg < 0.25) return 'bg-amber-400'
-    if (xg < 0.50) return 'bg-yellow-400'
-    return 'bg-emerald-400'
-  }
-
-  const getLabel = () => {
-    if (xg < 0.02) return 'Extremely Unlikely'
-    if (xg < 0.05) return 'Very Unlikely'
-    if (xg < 0.10) return 'Unlikely'
-    if (xg < 0.25) return 'Low Chance'
-    if (xg < 0.50) return 'Decent Chance'
-    if (xg < 0.75) return 'Good Chance'
-    return 'Big Chance'
-  }
+/* ─── Tier Badge (blocky) ─── */
+function TierBadge({ xg }: { xg: number }) {
+  const tier = useMemo(() => {
+    if (xg < 0.02) return { label: 'EXTREMELY UNLIKELY', bg: '#6B7280' }
+    if (xg < 0.05) return { label: 'VERY UNLIKELY', bg: '#EF4444' }
+    if (xg < 0.10) return { label: 'UNLIKELY', bg: '#F59E0B' }
+    if (xg < 0.25) return { label: 'LOW CHANCE', bg: '#EAB308' }
+    if (xg < 0.50) return { label: 'DECENT CHANCE', bg: '#22C55E' }
+    if (xg < 0.75) return { label: 'GOOD CHANCE', bg: '#22C55E' }
+    return { label: 'BIG CHANCE', bg: '#22C55E' }
+  }, [xg])
 
   return (
-    <div className="flex flex-col items-center p-6 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-      <span className="text-4xl font-black tabular-nums bg-gradient-to-r from-emerald-500 to-emerald-600 bg-clip-text text-transparent">
-        {(xg * 100).toFixed(1)}%
-      </span>
-      <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mt-1">Expected Goals (xG)</span>
-      <div className="w-full mt-3 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-700 ease-out ${getColor()}`}
-          style={{ width: `${Math.max(0.5, percentage)}%` }}
-        />
+    <span
+      className="inline-block px-3 py-1 text-xs font-black text-black uppercase tracking-wider border-2 border-[#000]"
+      style={{ background: tier.bg }}
+    >
+      {tier.label}
+    </span>
+  )
+}
+
+/* ─── Stat Card (blocky) ─── */
+function StatCard({ label, value, unit = '', icon, color }: {
+  label: string; value: string | number; unit?: string; icon?: string; color: string
+}) {
+  const displayValue = typeof value === 'number' && value < 0.01
+    ? value.toFixed(4) : typeof value === 'number' ? value.toFixed(1) : value
+
+  return (
+    <div className="border-2 border-[#000] bg-[#1A1A1A] p-3" style={{ boxShadow: '3px 3px 0px #000' }}>
+      <div className="flex items-center gap-2 mb-1">
+        {icon && <span className="text-sm">{icon}</span>}
+        <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">{label}</span>
       </div>
-      <span className="text-xs font-medium mt-1.5 text-zinc-500 dark:text-zinc-400">{getLabel()}</span>
+      <span className="text-xl font-black font-mono tabular-nums" style={{ color }}>
+        {displayValue}<span className="text-xs font-bold ml-0.5 text-[#606060]">{unit}</span>
+      </span>
     </div>
   )
 }
 
-function DefenderImpactBar({
-  label,
-  count,
-  max = 5,
-}: {
-  label: string
-  count: number
-  max?: number
-}) {
+/* ─── Defender Bar (blocky segmented) ─── */
+function DefenderBar({ label, count, max = 5 }: { label: string; count: number; max?: number }) {
+  const pct = Math.min((count / max) * 100, 100)
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-zinc-500 dark:text-zinc-400 w-20 shrink-0">{label}</span>
-      <div className="flex-1 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+      <span className="text-[11px] font-bold text-[#A0A0A0] uppercase tracking-wider w-20 shrink-0">{label}</span>
+      <div className="flex-1 h-4 border-2 border-[#000] bg-[#222]" style={{ boxShadow: '2px 2px 0px #000' }}>
         <div
-          className="h-full bg-orange-500 rounded-full transition-all duration-500"
-          style={{ width: `${Math.min((count / max) * 100, 100)}%` }}
+          className="h-full border-r-2 border-[#000] transition-all duration-500"
+          style={{
+            width: `${Math.max(2, pct)}%`,
+            background: count > 0 ? '#FF6B35' : 'transparent',
+          }}
         />
       </div>
-      <span className="text-xs font-mono tabular-nums text-zinc-600 dark:text-zinc-300 w-4 text-right">
-        {count}
-      </span>
+      <span className="text-xs font-black font-mono tabular-nums text-[#F0F0F0] w-4 text-right">{count}</span>
     </div>
   )
 }
 
+/* ─── Main Component ─── */
 export default function ResultsPanel({ result, error, loading }: ResultsPanelProps) {
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-zinc-400">
-        <svg className="animate-spin h-8 w-8 mb-4 text-emerald-500" viewBox="0 0 24 24">
+      <div className="flex flex-col items-center justify-center py-16 text-[#606060]">
+        <svg className="animate-spin h-8 w-8 mb-4 text-[#22C55E]" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
-        <span className="text-sm">Calculating xG...</span>
+        <span className="text-sm font-bold uppercase tracking-wider">Calculating xG...</span>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-red-500">
-        <svg className="w-12 h-12 mb-3 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-        </svg>
-        <p className="text-sm text-center max-w-xs">{error}</p>
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="border-2 border-[#000] bg-[#EF4444] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+          <p className="text-sm font-bold text-black uppercase tracking-wider">{error}</p>
+        </div>
       </div>
     )
   }
 
   if (!result) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-zinc-400">
-        <svg className="w-12 h-12 mb-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-        </svg>
-        <p className="text-sm">Adjust the shot parameters and click <strong>Calculate xG</strong></p>
+      <div className="flex flex-col items-center justify-center py-16 text-[#606060]">
+        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+          <p className="text-sm font-bold uppercase tracking-wider">
+            Adjust parameters and click <span className="text-[#22C55E]">CALCULATE XG</span>
+          </p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
-      {/* Main xG Gauge */}
-      <XGGauge xg={result.xg} />
+    <div className="space-y-4 animate-count-up">
+      {/* Hero xG Scoreboard */}
+      <ScoreboardXG xg={result.xg} />
+      <div className="flex justify-center">
+        <TierBadge xg={result.xg} />
+      </div>
 
-      {/* Key Metrics Grid */}
-      <div className="grid grid-cols-3 gap-2">
-        <StatCard label="Distance" value={result.distance} unit="m" color="blue" icon="📏" />
-        <StatCard label="Angle" value={result.angle} unit="°" color="purple" icon="📐" />
-        <StatCard label="GK Distance" value={result.gk_distance} unit="m" color="amber" icon="🧤" />
+      {/* Key Metrics */}
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label="Distance" value={result.distance} unit="m" icon="📏" color="#3B82F6" />
+        <StatCard label="Angle" value={result.angle} unit="°" icon="📐" color="#FF6B35" />
+        <StatCard label="GK Distance" value={result.gk_distance} unit="m" icon="🧤" color="#FFD700" />
       </div>
 
       {/* Defender Impact */}
       {result.defender_impact && (
-        <div className="p-4 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-          <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-3">
-            🛡️ Defender Impact
-          </h4>
-          <div className="space-y-2">
-            <DefenderImpactBar label="Very Close" count={result.defender_impact.very_close ?? 0} />
-            <DefenderImpactBar label="Close" count={result.defender_impact.close ?? 0} />
-            <DefenderImpactBar label="Nearby" count={result.defender_impact.nearby ?? 0} />
-            <DefenderImpactBar label="Area" count={result.defender_impact.area ?? 0} />
+        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">🛡️ DEFENDER IMPACT</span>
+            {(result.defender_impact.total_reduction ?? 0) > 0 && (
+              <span className="inline-block px-2 py-0.5 text-[10px] font-black text-black bg-[#EF4444] border-2 border-[#000] tabular-nums">
+                -{(result.defender_impact.total_reduction * 100).toFixed(1)}%
+              </span>
+            )}
           </div>
-          {(result.defender_impact.total_reduction ?? 0) > 0 && (
-            <p className="text-xs text-zinc-400 mt-2">
-              Total xG reduction: <span className="font-mono text-orange-500">-{(result.defender_impact.total_reduction * 100).toFixed(1)}%</span>
-            </p>
-          )}
+          <div className="space-y-2">
+            <DefenderBar label="Very Close" count={result.defender_impact.very_close ?? 0} />
+            <DefenderBar label="Close" count={result.defender_impact.close ?? 0} />
+            <DefenderBar label="Nearby" count={result.defender_impact.nearby ?? 0} />
+            <DefenderBar label="Area" count={result.defender_impact.area ?? 0} />
+          </div>
         </div>
       )}
 
-      {/* Response Message */}
       {result.message && (
-        <p className="text-xs text-zinc-400 text-center">{result.message}</p>
+        <p className="text-[10px] font-bold text-[#606060] text-center uppercase tracking-wider">{result.message}</p>
       )}
     </div>
   )
