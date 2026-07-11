@@ -17,18 +17,17 @@ import sys
 import shutil
 import argparse
 
-# This file lives in backend/; project root is one level up
-_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_PROJECT_ROOT = os.path.dirname(_SCRIPT_DIR)
-
+# Folder that holds this script + the running app (api_server.py / the pkls
+# the server loads). Used as the default save location and the "app copy".
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PKL_FILES = ['ultimate_xg_model.pkl', 'ultimate_xg_scaler.pkl', 'ultimate_xg_features.pkl']
 
 
 def get_output_dir():
     """Choose where to save the .pkl files:
     1) --output-dir / -o if passed on the command line,
-    2) otherwise prompt for models/ directory,
-    3) otherwise (cancelled) save to models/ by default.
+    2) otherwise a folder-picker dialog (tkinter),
+    3) otherwise (cancelled / no GUI) this script's own folder.
     """
     parser = argparse.ArgumentParser(description='Train the ultimate xG model.')
     parser.add_argument('--output-dir', '-o', default=None,
@@ -37,32 +36,40 @@ def get_output_dir():
 
     chosen = args.output_dir
     if not chosen:
-        default_dir = os.path.join(_PROJECT_ROOT, 'models')
         try:
-            ans = input(f'Save model files to [{default_dir}]: ').strip()
-            chosen = ans if ans else default_dir
-        except EOFError:
-            chosen = default_dir
+            import tkinter as tk
+            from tkinter import filedialog
+            root = tk.Tk()
+            root.withdraw()
+            root.attributes('-topmost', True)
+            chosen = filedialog.askdirectory(
+                title='Select a folder to save the model (.pkl) files')
+            root.destroy()
+        except Exception as e:
+            print(f'[info] Folder dialog unavailable ({e}); using the script folder.')
+            chosen = None
+
+    if not chosen:
+        chosen = APP_DIR
     os.makedirs(chosen, exist_ok=True)
     print(f'[info] Model files will be saved to: {chosen}')
     return chosen
 
 
 def maybe_update_app_copy(out_dir):
-    """If the pkls were saved outside the models folder, offer to copy them in
+    """If the pkls were saved outside the app folder, offer to copy them in
     so the running server picks up the retrained model immediately."""
-    models_dir = os.path.join(_PROJECT_ROOT, 'models')
-    if os.path.abspath(out_dir) == os.path.abspath(models_dir):
-        return  # already saved into the models folder
+    if os.path.abspath(out_dir) == os.path.abspath(APP_DIR):
+        return  # already saved into the app folder
     try:
-        ans = input(f'\nAlso update the app copy in "{models_dir}"? [y/N]: ').strip().lower()
+        ans = input(f'\nAlso update the app copy in "{APP_DIR}"? [y/N]: ').strip().lower()
     except EOFError:
         ans = 'n'
     if ans in ('y', 'yes'):
         for fn in PKL_FILES:
             src = os.path.join(out_dir, fn)
             if os.path.exists(src):
-                shutil.copy2(src, os.path.join(models_dir, fn))
+                shutil.copy2(src, os.path.join(APP_DIR, fn))
         print('[OK] App copy updated. Restart the server (or POST /reload_model) to use it.')
     else:
         print('[info] App copy left unchanged.')
@@ -76,10 +83,8 @@ print("TRAINING ULTIMATE XG MODEL WITH ALL FEATURES")
 print("=" * 70)
 
 # Load dataset
-data_dir = os.path.join(_PROJECT_ROOT, 'data')
-csv_path = os.path.join(data_dir, 'premier_league_xg_dataset_large_new.csv')
 print("\nLoading 500k shots dataset...")
-df = pd.read_csv(csv_path)
+df = pd.read_csv(os.path.join(APP_DIR, 'premier_league_xg_dataset_large_new.csv'))
 print(f"[OK] Loaded {len(df):,} shots")
 
 # Handle goal_scored

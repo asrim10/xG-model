@@ -7,9 +7,6 @@ import numpy as np
 import pickle
 import os
 
-# Project root: this file lives in backend/, so go up one level
-_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 # Goal dimensions
 GOAL_WIDTH = 7.32
 GOAL_HEIGHT = 2.44
@@ -122,14 +119,13 @@ def calculate_psxg(shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_distance
 
 def _calculate_with_model(shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_distance):
     """Calculate PSxG using trained model"""
-    model_dir = os.path.join(_PROJECT_ROOT, 'models')
 
     # Load model artifacts
-    with open(os.path.join(model_dir, 'psxg_model.pkl'), 'rb') as f:
+    with open('psxg_model.pkl', 'rb') as f:
         model = pickle.load(f)
-    with open(os.path.join(model_dir, 'psxg_scaler.pkl'), 'rb') as f:
+    with open('psxg_scaler.pkl', 'rb') as f:
         scaler = pickle.load(f)
-    with open(os.path.join(model_dir, 'psxg_features.pkl'), 'rb') as f:
+    with open('psxg_features.pkl', 'rb') as f:
         feature_names = pickle.load(f)
 
     # Calculate all required features
