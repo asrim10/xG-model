@@ -78,6 +78,20 @@ export default function GoalFrame({
   const gkSvgX = toSvgX(gkX)
   const gkSvgY = toSvgY(gkY)
 
+  // Speed arrow on trajectory
+  const GOAL_CENTER_X = 366
+  const GOAL_CENTER_Y = 122
+  const arrowMidX = (ballSvgX + GOAL_CENTER_X) / 2
+  const arrowMidY = (ballSvgY + GOAL_CENTER_Y) / 2
+  const arrowAngle = Math.atan2(GOAL_CENTER_Y - ballSvgY, GOAL_CENTER_X - ballSvgX) * (180 / Math.PI)
+  const speedScale = Math.max(0.35, Math.min(1.5, 0.35 + (shotSpeed - 40) / 90))
+  const trailWidth = Math.max(1.5, Math.min(4, 1.5 + (shotSpeed - 40) / 40))
+  const arrowHeadSize = 9 * speedScale
+  const labelRad = arrowAngle * (Math.PI / 180)
+  const labelOffset = 16
+  const labelX = arrowMidX + Math.cos(labelRad) * labelOffset + (Math.cos(labelRad) >= 0 ? 6 : -6)
+  const labelY = arrowMidY + Math.sin(labelRad) * labelOffset + 4
+
   const rows = 3, cols = 4
   const cellW = 732 / cols, cellH = 244 / rows
 
@@ -174,6 +188,44 @@ export default function GoalFrame({
         <rect x={0} y={0} width={10} height={244} fill="#e0e0e0" stroke="#bbb" strokeWidth={1} />
         <rect x={722} y={0} width={10} height={244} fill="#e0e0e0" stroke="#bbb" strokeWidth={1} />
         <rect x={0} y={0} width={732} height={10} fill="#e0e0e0" stroke="#bbb" strokeWidth={1} />
+
+        {/* Ball trajectory trail — speed-scaled */}
+        <line
+          x1={ballSvgX} y1={ballSvgY}
+          x2={GOAL_CENTER_X} y2={GOAL_CENTER_Y}
+          stroke={`rgba(255,255,255,${0.12 + speedScale * 0.08})`}
+          strokeWidth={trailWidth}
+          strokeDasharray={`${6 + speedScale * 3} ${4 + speedScale * 2}`}
+          strokeLinecap="round"
+          pointerEvents="none"
+        />
+        {/* Speed arrowhead at midpoint */}
+        <g
+          transform={`translate(${arrowMidX}, ${arrowMidY}) rotate(${arrowAngle})`}
+          pointerEvents="none"
+        >
+          <polygon
+            points={`${arrowHeadSize},0 ${-arrowHeadSize * 0.6},${-arrowHeadSize * 0.5} ${-arrowHeadSize * 0.6},${arrowHeadSize * 0.5}`}
+            fill={`rgba(255,255,255,${0.25 + speedScale * 0.15})`}
+            stroke={`rgba(255,255,255,${0.4 + speedScale * 0.1})`}
+            strokeWidth={1}
+            strokeLinejoin="round"
+          />
+        </g>
+        {/* Speed label along trajectory */}
+        <text
+          x={labelX}
+          y={labelY}
+          fill={`rgba(255,255,255,${0.3 + speedScale * 0.15})`}
+          fontSize={8 + speedScale * 2}
+          fontWeight="bold"
+          fontFamily="monospace"
+          pointerEvents="none"
+        >
+          {shotSpeed} km/h
+        </text>
+        {/* Goal center target dot */}
+        <circle cx={GOAL_CENTER_X} cy={GOAL_CENTER_Y} r={4.5} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.2)" strokeWidth={1} strokeDasharray="2 2" pointerEvents="none" />
 
         {/* Ground */}
         <rect x={10} y={232} width={712} height={12} fill="rgba(76,175,80,0.20)" />
