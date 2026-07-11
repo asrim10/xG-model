@@ -84,20 +84,21 @@ export default function GoalFrame({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-black text-[#CE93D8] uppercase tracking-wider flex items-center gap-2">
+        <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--clr-accent-purple)' }}>
           <span>🥅</span> Goal Frame — PSxG Zones
         </h3>
         <div className="flex items-center gap-3">
-          <span className="text-[10px] font-bold font-mono tabular-nums text-[#A0A0A0]">
+          <span className="text-[10px] font-bold font-mono tabular-nums" style={{ color: 'var(--clr-text-secondary)' }}>
             {shotSpeed} km/h
           </span>
           {psxgResult && (
             <span
-              className="text-[10px] font-black px-2 py-0.5 border-2 border-[#000] text-black"
+              className="text-[10px] font-black px-2 py-0.5 text-black"
               style={{
+                border: '2px solid var(--clr-border)',
                 background: psxgResult.save_difficulty === 'Nearly Impossible' ? '#E91E63' :
                   psxgResult.save_difficulty === 'Very Hard' ? '#FF9800' :
-                  psxgResult.save_difficulty === 'Hard' ? '#EAB308' : '#22C55E'
+                  psxgResult.save_difficulty === 'Hard' ? '#EAB308' : 'var(--clr-accent-green)'
               }}
             >
               {psxgResult.save_difficulty}
@@ -215,17 +216,17 @@ export default function GoalFrame({
 
       {/* Position info */}
       <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
-        <div className="flex items-center gap-2 bg-[#1A1A1A] border-2 border-[#000] px-3 py-2"
-          style={{ boxShadow: '2px 2px 0px #000' }}>
-          <span className="text-[#4CAF50]">🎯 Ball:</span>
-          <span className="font-mono tabular-nums text-[#F0F0F0]">
+        <div className="flex items-center gap-2 px-3 py-2"
+          style={{ background: 'var(--clr-surface-card)', border: '2px solid var(--clr-border)', boxShadow: '2px 2px 0px var(--clr-border)' }}>
+          <span style={{ color: 'var(--clr-accent-green)' }}>🎯 Ball:</span>
+          <span className="font-mono tabular-nums" style={{ color: 'var(--clr-text-primary)' }}>
             ({shotEndX.toFixed(2)}m, {shotEndY.toFixed(2)}m)
           </span>
         </div>
-        <div className="flex items-center gap-2 bg-[#1A1A1A] border-2 border-[#000] px-3 py-2"
-          style={{ boxShadow: '2px 2px 0px #000' }}>
-          <span className="text-[#e74c3c]">🧤 GK:</span>
-          <span className="font-mono tabular-nums text-[#F0F0F0]">
+        <div className="flex items-center gap-2 px-3 py-2"
+          style={{ background: 'var(--clr-surface-card)', border: '2px solid var(--clr-border)', boxShadow: '2px 2px 0px var(--clr-border)' }}>
+          <span style={{ color: 'var(--clr-accent-red)' }}>🧤 GK:</span>
+          <span className="font-mono tabular-nums" style={{ color: 'var(--clr-text-primary)' }}>
             ({gkX.toFixed(2)}m, {gkY.toFixed(2)}m)
           </span>
         </div>

@@ -33,21 +33,22 @@ export default function Sidebar() {
     <aside
       className={`${
         collapsed ? 'w-16' : 'w-56'
-      } hidden lg:flex flex-col bg-[#1A1A1A] border-r-[3px] border-[#000] shrink-0`}
+      } hidden lg:flex flex-col shrink-0`}
+      style={{ background: 'var(--clr-surface-card)', borderRight: '3px solid var(--clr-border)' }}
     >
       {/* Logo */}
-      <div className="h-14 flex items-center gap-2.5 px-4 border-b-[3px] border-[#000]">
+      <div className="h-14 flex items-center gap-2.5 px-4" style={{ borderBottom: '3px solid var(--clr-border)' }}>
         <button
           onClick={() => setCollapsed(!collapsed)}
           className="shrink-0"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          <span className="inline-flex items-center justify-center w-8 h-8 bg-[#22C55E] text-black font-bold text-base brutal-sm">
+          <span className="inline-flex items-center justify-center w-8 h-8 text-black font-bold text-base brutal-sm" style={{ background: 'var(--clr-accent-green)' }}>
             ⚽
           </span>
         </button>
         {!collapsed && (
-          <span className="text-sm font-bold text-[#F0F0F0] uppercase tracking-wide">xG Model</span>
+          <span className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--clr-text-primary)' }}>xG Model</span>
         )}
       </div>
 
@@ -61,9 +62,16 @@ export default function Sidebar() {
               href={item.href}
               className={`flex items-center gap-3 px-3 py-2.5 text-sm font-bold uppercase tracking-wider transition-none ${
                 isActive
-                  ? 'bg-[#22C55E] text-black border-2 border-[#000]'
-                  : 'text-[#A0A0A0] hover:bg-[#222] border-2 border-transparent hover:border-[#000]'
+                  ? 'text-black border-2'
+                  : 'border-2 border-transparent'
               }`}
+              style={{
+                background: isActive ? 'var(--clr-accent-green)' : 'transparent',
+                borderColor: isActive ? 'var(--clr-border)' : 'transparent',
+                color: isActive ? '#000' : 'var(--clr-text-secondary)',
+              }}
+              onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.background = 'var(--clr-surface-elevated)'; e.currentTarget.style.borderColor = 'var(--clr-border)'; } }}
+              onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'transparent'; } }}
               title={collapsed ? item.label : undefined}
             >
               <span className="shrink-0">{item.icon}</span>
@@ -74,17 +82,24 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom */}
-      <div className="px-3 py-3 border-t-[3px] border-[#000]">
+      <div className="px-3 py-3" style={{ borderTop: '3px solid var(--clr-border)' }}>
         {!collapsed && (
-          <div className="text-[10px] text-[#606060] px-1 leading-relaxed uppercase font-bold">
+          <div className="text-[10px] px-1 leading-relaxed uppercase font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>
             Ultimate v1.0
             <br />
-            <span className="text-[#22C55E]">500K</span> shots
+            <span style={{ color: 'var(--clr-accent-green)' }}>500K</span> shots
           </div>
         )}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="w-full mt-2 flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-bold text-[#606060] hover:text-[#F0F0F0] border-2 border-[#000] hover:bg-[#222] transition-none"
+          className="w-full mt-2 flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-bold border-2 transition-none"
+          style={{
+            color: 'var(--clr-text-tertiary)',
+            borderColor: 'var(--clr-border)',
+            background: 'transparent',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--clr-text-primary)'; e.currentTarget.style.background = 'var(--clr-surface-elevated)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--clr-text-tertiary)'; e.currentTarget.style.background = 'transparent'; }}
         >
           <svg className={`w-4 h-4 transition-transform ${collapsed ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />

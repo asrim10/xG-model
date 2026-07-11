@@ -37,7 +37,7 @@ function Section({
   const [open, setOpen] = useState(defaultOpen)
   const id = useId()
   return (
-    <div className="border-2 border-[#000] bg-[#1A1A1A]">
+    <div style={{ border: '2px solid var(--clr-border)', background: 'var(--clr-surface-card)' }}>
       <button
         onClick={() => setOpen(!open)}
         className="collapsible-header"
@@ -46,16 +46,17 @@ function Section({
       >
         <div className="flex items-center gap-2.5">
           <span
-            className="w-6 h-6 flex items-center justify-center text-xs font-bold border-2 border-[#000]"
-            style={{ background: accentColor, color: '#000' }}
+            className="w-6 h-6 flex items-center justify-center text-xs font-bold"
+            style={{ background: accentColor, color: '#000', border: '2px solid var(--clr-border)' }}
           >
             {icon}
           </span>
-          <span className="text-sm font-bold text-[#F0F0F0] uppercase tracking-wide">{label}</span>
+          <span className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--clr-text-primary)' }}>{label}</span>
         </div>
         <svg
-          className={`collapsible-chevron w-4 h-4 text-[#606060] ${open ? 'open' : ''}`}
+          className={`collapsible-chevron w-4 h-4 ${open ? 'open' : ''}`}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}
+          style={{ color: 'var(--clr-text-tertiary)' }}
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
         </svg>
@@ -81,8 +82,8 @@ function SliderInput({
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between items-center">
-        <span className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
-        <span className="text-xs font-bold font-mono tabular-nums text-[#F0F0F0] bg-[#222] border-2 border-[#000] px-2 py-0.5">
+        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
+        <span className="text-xs font-bold font-mono tabular-nums" style={{ color: 'var(--clr-text-primary)', background: 'var(--clr-surface-elevated)', border: '2px solid var(--clr-border)', padding: '1px 6px' }}>
           {value}{unit}
         </span>
       </div>
@@ -90,9 +91,9 @@ function SliderInput({
         type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className="w-full"
-        style={{ background: `linear-gradient(to right, #22C55E ${pct}%, #222 ${pct}%)` }}
+        style={{ background: `linear-gradient(to right, var(--clr-accent-green) ${pct}%, var(--clr-surface-elevated) ${pct}%)` }}
       />
-      <div className="flex justify-between text-[10px] font-bold text-[#606060]">
+      <div className="flex justify-between text-[10px] font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>
         <span>{min}</span>
         <span>{max}</span>
       </div>
@@ -108,11 +109,12 @@ function SelectInput({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</label>
+      <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full text-sm px-3 py-2 text-[#F0F0F0]"
+        className="w-full text-sm px-3 py-2"
+        style={{ color: 'var(--clr-text-primary)' }}
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
@@ -124,11 +126,10 @@ function SelectInput({
 
 /* ─── Brutal Toggle ─── */
 function ToggleInput({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="toggle">
+  return (      <label className="toggle">
       <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
       <div className="toggle-track" />
-      <span className="text-sm font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
+      <span className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
     </label>
   )
 }
@@ -136,8 +137,8 @@ function ToggleInput({ label, value, onChange }: { label: string; value: boolean
 /* ─── Quality Badge ─── */
 function QualityBadge({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div className="flex items-center justify-between px-3 py-2 border-2 border-[#000]" style={{ background: `${color}15` }}>
-      <span className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
+    <div className="flex items-center justify-between px-3 py-2" style={{ border: '2px solid var(--clr-border)', background: `${color}15` }}>
+      <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
       <span className="text-sm font-black font-mono tabular-nums" style={{ color }}>{value}</span>
     </div>
   )
@@ -226,8 +227,13 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             <button
               key={name}
               onClick={() => handleSetFormation(name)}
-              className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#222] text-[#FF6B35] hover:bg-[#333]"
-              style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+              className="text-[10px] font-black px-2 py-1 border-2 uppercase tracking-wider transition-none"
+              style={{
+                borderColor: 'var(--clr-border)',
+                boxShadow: '1.5px 1.5px 0px var(--clr-border)',
+                background: 'var(--clr-surface-elevated)',
+                color: 'var(--clr-defender)',
+              }}
             >
               {name}
             </button>
@@ -236,15 +242,20 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
 
         {/* Defender count / manage bar */}
         <div className="flex items-center justify-between mb-2 px-0.5">
-          <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">
+          <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-tertiary)' }}>
             {params.defenders.length} / {MAX_DEFENDERS}
           </span>
           <div className="flex gap-1.5">
             {params.defenders.length > 0 && (
               <button
                 onClick={handleClearDefenders}
-                className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#222] text-[#EF4444] hover:bg-[#333]"
-                style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+                className="text-[10px] font-black px-2 py-1 border-2 uppercase tracking-wider transition-none"
+                style={{
+                  borderColor: 'var(--clr-border)',
+                  boxShadow: '1.5px 1.5px 0px var(--clr-border)',
+                  background: 'var(--clr-surface-elevated)',
+                  color: 'var(--clr-accent-red)',
+                }}
               >
                 Clear All
               </button>
@@ -252,8 +263,12 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             <button
               onClick={handleAddDefender}
               disabled={params.defenders.length >= MAX_DEFENDERS}
-              className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#22C55E] text-black disabled:opacity-30 disabled:cursor-not-allowed"
-              style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+              className="text-[10px] font-black px-2 py-1 border-2 uppercase tracking-wider transition-none text-black disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{
+                borderColor: 'var(--clr-border)',
+                boxShadow: '1.5px 1.5px 0px var(--clr-border)',
+                background: 'var(--clr-accent-green)',
+              }}
             >
               + Add
             </button>
@@ -262,14 +277,19 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
 
         <div className="space-y-2">
           {params.defenders.map((def, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-2.5 border-2 border-[#000] bg-[#222]/50">
+            <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-2.5" style={{ border: '2px solid var(--clr-border)', background: 'var(--clr-surface-elevated)' }}>
               <div className="col-span-3 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-[#FF6B35] uppercase tracking-wider">
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-defender)' }}>
                   Defender {i + 1}
                 </span>
                 <button
                   onClick={() => handleRemoveDefender(i)}
-                  className="text-[10px] font-black px-1.5 py-0.5 border-2 border-[#000] bg-[#222] text-[#EF4444] hover:bg-[#333] leading-none"
+                  className="text-[10px] font-black px-1.5 py-0.5 border-2 leading-none"
+                  style={{
+                    borderColor: 'var(--clr-border)',
+                    background: 'var(--clr-surface-elevated)',
+                    color: 'var(--clr-accent-red)',
+                  }}
                   title="Remove defender"
                 >
                   ✕
@@ -281,8 +301,8 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             </div>
           ))}
           {params.defenders.length === 0 && (
-            <div className="text-center py-3 border-2 border-dashed border-[#333] bg-[#1A1A1A]">
-              <span className="text-[11px] font-bold text-[#606060]">No defenders — tap <span className="text-[#22C55E]">+ Add</span> or pick a formation</span>
+            <div className="text-center py-3 border-2 border-dashed" style={{ borderColor: 'var(--clr-text-tertiary)', background: 'var(--clr-surface-card)' }}>
+              <span className="text-[11px] font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>No defenders — tap <span style={{ color: 'var(--clr-accent-green)' }}>+ Add</span> or pick a formation</span>
             </div>
           )}
         </div>
@@ -293,11 +313,10 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
           <SelectInput label="Body Part" value={params.shot_params.bodyPart} options={availableBodyParts} onChange={(v) => updateShotParams({ bodyPart: v })} />
           <SelectInput label="Shot Type" value={params.shot_params.shotType} options={SHOT_TYPES} onChange={(v) => updateShotParams({ shotType: v })} />
           <SelectInput label="Situation" value={params.shot_params.situation} options={SITUATIONS} onChange={(v) => updateShotParams({ situation: v })} />
-          {isPenalty && (
-            <div className="col-span-2 -mt-1.5">
-              <div className="flex items-center gap-2 px-2 py-1.5 border-2 border-[#EAB308] bg-[#EAB308]/10">
+          {isPenalty && (              <div className="col-span-2 -mt-1.5">
+              <div className="flex items-center gap-2 px-2 py-1.5 border-2" style={{ borderColor: 'var(--clr-accent-yellow)', background: 'color-mix(in srgb, var(--clr-accent-yellow) 10%, transparent)' }}>
                 <span className="text-[10px]">🎯</span>
-                <span className="text-[10px] font-bold text-[#EAB308] uppercase tracking-wider">
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-accent-yellow)' }}>
                   Penalty — shot &amp; GK locked to spot
                 </span>
               </div>
@@ -374,7 +393,7 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             onChange={(v) => onPsxgChange({ ...psxgParams, gk_y: v })}
           />
         </div>
-        <p className="text-[10px] font-bold text-[#606060] uppercase tracking-wider text-center pt-1">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-center pt-1" style={{ color: 'var(--clr-text-tertiary)' }}>
           🖱️ Drag ball &amp; GK in goal frame view above
         </p>
       </Section>
@@ -383,7 +402,8 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
       <button
         onClick={onCalculate}
         disabled={loading}
-        className="brutal brutal-active w-full py-3 text-sm font-black uppercase tracking-widest text-black bg-[#22C55E] disabled:opacity-40 disabled:cursor-not-allowed transition-none"
+        className="brutal brutal-active w-full py-3 text-sm font-black uppercase tracking-widest text-black disabled:opacity-40 disabled:cursor-not-allowed transition-none"
+        style={{ background: 'var(--clr-accent-green)' }}
       >
         {loading ? (
           <span className="flex items-center justify-center gap-2">
