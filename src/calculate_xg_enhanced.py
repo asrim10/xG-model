@@ -136,7 +136,7 @@ def calculate_xg_enhanced(shot_x, shot_y, gk_x, gk_y, defenders, shot_params, ta
         # i.e. statistical noise — no modifier is justified.
         try:
             import json
-            with open('shot_parameter_modifiers.json', 'r') as f:
+            with open('config/shot_parameter_modifiers.json', 'r') as f:
                 modifiers = json.load(f)
                 base_xg = modifiers['situation']['Penalty']['conversion_rate']
         except:
@@ -156,30 +156,30 @@ def calculate_xg_enhanced(shot_x, shot_y, gk_x, gk_y, defenders, shot_params, ta
     try:
         # Try Ultimate model first (most features)
         try:
-            with open('ultimate_xg_model.pkl', 'rb') as f:
+            with open('models/ultimate_xg_model.pkl', 'rb') as f:
                 model = pickle.load(f)
-            with open('ultimate_xg_scaler.pkl', 'rb') as f:
+            with open('models/ultimate_xg_scaler.pkl', 'rb') as f:
                 scaler = pickle.load(f)
-            with open('ultimate_xg_features.pkl', 'rb') as f:
+            with open('models/ultimate_xg_features.pkl', 'rb') as f:
                 features = pickle.load(f)
             loaded_model_type = "ultimate"
         except:
             # Fallback to GK-aware model (has augmented GK training data)
             try:
-                with open('gk_aware_model.pkl', 'rb') as f:
+                with open('models/gk_aware_model.pkl', 'rb') as f:
                     model = pickle.load(f)
-                with open('gk_aware_scaler.pkl', 'rb') as f:
+                with open('models/gk_aware_scaler.pkl', 'rb') as f:
                     scaler = pickle.load(f)
-                with open('gk_aware_features.pkl', 'rb') as f:
+                with open('models/gk_aware_features.pkl', 'rb') as f:
                     features = pickle.load(f)
                 loaded_model_type = "gk_aware"
             except:
                 # Fallback to defender-aware model
-                with open('defender_aware_model.pkl', 'rb') as f:
+                with open('models/defender_aware_model.pkl', 'rb') as f:
                     model = pickle.load(f)
-                with open('defender_aware_scaler.pkl', 'rb') as f:
+                with open('models/defender_aware_scaler.pkl', 'rb') as f:
                     scaler = pickle.load(f)
-                with open('defender_aware_features.pkl', 'rb') as f:
+                with open('models/defender_aware_features.pkl', 'rb') as f:
                     features = pickle.load(f)
                 loaded_model_type = "defender_aware"
 
@@ -306,11 +306,11 @@ def calculate_xg_enhanced(shot_x, shot_y, gk_x, gk_y, defenders, shot_params, ta
     # Determine which model was used
     model_used = "unknown"
     try:
-        if os.path.exists('ultimate_xg_model.pkl'):
+        if os.path.exists('models/ultimate_xg_model.pkl'):
             model_used = "ultimate"
-        elif os.path.exists('gk_aware_model.pkl'):
+        elif os.path.exists('models/gk_aware_model.pkl'):
             model_used = "gk_aware"
-        elif os.path.exists('defender_aware_model.pkl'):
+        elif os.path.exists('models/defender_aware_model.pkl'):
             model_used = "defender_aware"
         else:
             model_used = "fallback"
@@ -656,7 +656,7 @@ def _calculate_shot_params_impact(shot_params):
     # Load data-driven modifiers
     try:
         import json
-        with open('shot_parameter_modifiers.json', 'r') as f:
+        with open('config/shot_parameter_modifiers.json', 'r') as f:
             modifiers = json.load(f)
     except:
         # Fallback to default values if file not found
@@ -669,7 +669,7 @@ def _calculate_shot_params_impact(shot_params):
 
     # Load extended filter modifiers
     try:
-        with open('all_filter_modifiers.json', 'r') as f:
+        with open('config/all_filter_modifiers.json', 'r') as f:
             all_modifiers = json.load(f)
     except:
         all_modifiers = {}

@@ -105,11 +105,11 @@ def _calculate_with_model(shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_d
     """Calculate PSxG using trained model"""
 
     # Load model artifacts
-    with open('psxg_model.pkl', 'rb') as f:
+    with open('models/psxg_model.pkl', 'rb') as f:
         model = pickle.load(f)
-    with open('psxg_scaler.pkl', 'rb') as f:
+    with open('models/psxg_scaler.pkl', 'rb') as f:
         scaler = pickle.load(f)
-    with open('psxg_features.pkl', 'rb') as f:
+    with open('models/psxg_features.pkl', 'rb') as f:
         feature_names = pickle.load(f)
 
     # Calculate all required features

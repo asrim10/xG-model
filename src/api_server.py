@@ -11,6 +11,17 @@ import os
 import webbrowser
 import threading
 
+# Project root directory (parent of src/)
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Change working directory to project root so all relative paths
+# (e.g. 'models/ultimate_xg_model.pkl', 'config/shot_parameter_modifiers.json')
+# resolve correctly regardless of where the server was launched from.
+os.chdir(_PROJECT_ROOT)
+
+# Path to the src/ directory (for referencing sibling training scripts)
+_SCRIPT_DIR = os.path.join(_PROJECT_ROOT, 'src')
+
 app = FastAPI(title="xG Calculator API", version="1.0.0")
 
 # Enable CORS first
@@ -81,7 +92,7 @@ class ZonePSxGRequest(BaseModel):
 
 def check_psxg_model():
     """Check if PSxG model files are available"""
-    required_files = ['psxg_model.pkl', 'psxg_scaler.pkl', 'psxg_features.pkl']
+    required_files = ['models/psxg_model.pkl', 'models/psxg_scaler.pkl', 'models/psxg_features.pkl']
     all_exist = all(os.path.exists(f) for f in required_files)
     if all_exist:
         print("[OK] Found PSxG model files")
@@ -93,9 +104,9 @@ def check_psxg_model():
 def check_model_files():
     """Check which model files are available"""
     models_priority = [
-        ('ultimate_xg_model.pkl', 'ultimate_xg_scaler.pkl', 'ultimate_xg_features.pkl', 'ultimate'),
-        ('gk_aware_model.pkl', 'gk_aware_scaler.pkl', 'gk_aware_features.pkl', 'gk_aware'),
-        ('defender_aware_model.pkl', 'defender_aware_scaler.pkl', 'defender_aware_features.pkl', 'defender_aware'),
+        ('models/ultimate_xg_model.pkl', 'models/ultimate_xg_scaler.pkl', 'models/ultimate_xg_features.pkl', 'ultimate'),
+        ('models/gk_aware_model.pkl', 'models/gk_aware_scaler.pkl', 'models/gk_aware_features.pkl', 'gk_aware'),
+        ('models/defender_aware_model.pkl', 'models/defender_aware_scaler.pkl', 'models/defender_aware_features.pkl', 'defender_aware'),
     ]
 
     for model_file, scaler_file, features_file, name in models_priority:
@@ -103,16 +114,10 @@ def check_model_files():
             print(f"[OK] Found {name} model files")
             return True, name
 
-    print("[⚠️] No model files found, will attempt to train ultimate model...")
-    import subprocess
-    import sys
-    result = subprocess.run([sys.executable, 'train_ultimate_model.py'], capture_output=True, text=True)
-    print(result.stdout)
-    if result.returncode == 0:
-        return check_model_files()  # Recursively check for newly trained model
-    else:
-        print(f"❌ Training failed: {result.stderr}")
-        return False, "training_failed"
+    print("[⚠️] No model files found in models/")
+    print("   🔧 Run 'python src/train_ultimate_model.py' to train the model first.")
+    print("   💡 Or deploy an existing model by placing .pkl files in the models/ directory.")
+    return False, "not_trained"
 
 # All model training logic removed - use train_ultimate_model.py for training
 
@@ -315,20 +320,20 @@ async def model_info():
 
     models = {
         'gk_aware': {
-            'file': 'gk_aware_model.pkl',
-            'exists': os.path.exists('gk_aware_model.pkl'),
+            'file': 'models/gk_aware_model.pkl',
+            'exists': os.path.exists('models/gk_aware_model.pkl'),
             'priority': 1,
             'description': 'GK-aware model with augmented training (BEST)'
         },
         'defender_aware': {
-            'file': 'defender_aware_model.pkl',
-            'exists': os.path.exists('defender_aware_model.pkl'),
+            'file': 'models/defender_aware_model.pkl',
+            'exists': os.path.exists('models/defender_aware_model.pkl'),
             'priority': 2,
             'description': 'Defender-aware model with individual positions'
         },
         'hybrid': {
-            'file': 'hybrid_xgboost_model.pkl',
-            'exists': os.path.exists('hybrid_xgboost_model.pkl'),
+            'file': 'models/hybrid_xgboost_model.pkl',
+            'exists': os.path.exists('models/hybrid_xgboost_model.pkl'),
             'priority': 3,
             'description': 'Hybrid XGBoost model'
         }
@@ -344,11 +349,11 @@ async def model_info():
 
     # Determine which model is currently in use
     active_model = "unknown"
-    if os.path.exists('gk_aware_model.pkl'):
+    if os.path.exists('models/gk_aware_model.pkl'):
         active_model = "gk_aware"
-    elif os.path.exists('defender_aware_model.pkl'):
+    elif os.path.exists('models/defender_aware_model.pkl'):
         active_model = "defender_aware"
-    elif os.path.exists('hybrid_xgboost_model.pkl'):
+    elif os.path.exists('models/hybrid_xgboost_model.pkl'):
         active_model = "hybrid"
 
     return {
@@ -370,9 +375,9 @@ async def reload_model():
     # Check what model will be loaded
     import os
     model_to_load = "unknown"
-    if os.path.exists('gk_aware_model.pkl'):
+    if os.path.exists('models/gk_aware_model.pkl'):
         model_to_load = "gk_aware"
-    elif os.path.exists('defender_aware_model.pkl'):
+    elif os.path.exists('models/defender_aware_model.pkl'):
         model_to_load = "defender_aware"
     else:
         model_to_load = "fallback"
@@ -390,7 +395,8 @@ async def retrain_model_endpoint():
         import subprocess
         import sys
         print("🔄 Retraining model requested via API...")
-        result = subprocess.run([sys.executable, 'train_ultimate_model.py'], capture_output=True, text=True)
+        train_script = os.path.join(_SCRIPT_DIR, 'train_ultimate_model.py')
+        result = subprocess.run([sys.executable, train_script], capture_output=True, text=True)
 
         if result.returncode == 0:
             print(result.stdout)
@@ -411,8 +417,8 @@ async def dataset_shots(page: int = 1, page_size: int = 25, match_id: int = 0):
     import numpy as np
     import os
     import traceback
-    csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            'premier_league_xg_dataset_large_new.csv')
+    csv_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            'data', 'premier_league_xg_dataset_large_new.csv')
     if not os.path.exists(csv_path):
         raise HTTPException(status_code=404,
                             detail="Dataset CSV not found. Run gzip -d premier_league_xg_dataset_large_new.csv.gz first.")

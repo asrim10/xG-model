@@ -84,7 +84,7 @@ print("=" * 70)
 
 # Load dataset
 print("\nLoading 500k shots dataset...")
-df = pd.read_csv(os.path.join(APP_DIR, 'premier_league_xg_dataset_large_new.csv'))
+df = pd.read_csv(os.path.join(os.path.dirname(APP_DIR), 'data', 'premier_league_xg_dataset_large_new.csv'))
 print(f"[OK] Loaded {len(df):,} shots")
 
 # Handle goal_scored
@@ -207,9 +207,12 @@ df['defenders_blocking'] = sum(df[f'def{i}_blocking'] for i in range(1, 9) if f'
 # Defensive depth & compactness
 defender_distances = [df[f'def{i}_distance'] for i in range(1, 9) if f'def{i}_distance' in df.columns]
 if defender_distances:
-    df['closest_defender_dist'] = pd.concat(defender_distances, axis=1).min(axis=1)
-    df['avg_closest_3_defenders'] = pd.concat(defender_distances, axis=1).apply(lambda x: x.nsmallest(3).mean(), axis=1)
-    df['defensive_compactness'] = pd.concat(defender_distances, axis=1).std(axis=1).fillna(0)
+    dist_matrix = pd.concat(defender_distances, axis=1)
+    df['closest_defender_dist'] = dist_matrix.min(axis=1)
+    # Use numpy sort instead of pandas nsmallest (compatibility with Python 3.14)
+    sorted_vals = np.sort(dist_matrix.values, axis=1)
+    df['avg_closest_3_defenders'] = np.nanmean(sorted_vals[:, :3], axis=1)
+    df['defensive_compactness'] = dist_matrix.std(axis=1).fillna(0)
     df['second_line_defenders'] = sum(
         ((df[f'def{i}_distance'] > 5) & (df[f'def{i}_distance'] < 10)).astype(int)
         for i in range(1, 9) if f'def{i}_distance' in df.columns
