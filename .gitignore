@@ -11,11 +11,7 @@ venv/
 env/
 *.egg
 
-# Python model pickles — ignore all except the 3 essential ultimate model files
-*.pkl
-!ultimate_xg_model.pkl
-!ultimate_xg_scaler.pkl
-!ultimate_xg_features.pkl
+
 
 # Large dataset (112MB — too big for git)
 premier_league_xg_dataset_large_new.csv
