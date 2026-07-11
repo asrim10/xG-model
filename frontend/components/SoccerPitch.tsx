@@ -43,7 +43,7 @@ function pointToLineDist(px: number, py: number, x1: number, y1: number, x2: num
 }
 
 function isPointInCorridor(px: number, py: number, sx: number, sy: number, gx: number, gTop: number, gBot: number) {
-  const cw = 40
+  const cw = 4
   const poly = [
     { x: sx, y: sy - cw }, { x: gx, y: gTop },
     { x: gx, y: gBot }, { x: sx, y: sy + cw },
@@ -82,16 +82,13 @@ function analyzeDefenders(
     const isBetween = gx > shot.x
       ? (d.x > shot.x && d.x < gx)
       : (d.x < shot.x && d.x > gx)
-    const onShotLine = inCorridor && isBetween
+    const onShotLine = inCorridor && isBetween && distFromShot <= 20
 
     let bp = 0
     if (onShotLine) {
-      const lineProb = Math.max(0, 50 - dToLine * 2)
-      const distFactor = Math.max(0, 30 - distFromShot / 10)
-      const optDist = distFromShot + distFromGoal
-      const posRatio = distFromShot / optDist
-      const posFactor = posRatio > 0.3 && posRatio < 0.6 ? 20 : 10
-      bp = lineProb + distFactor + posFactor
+      const lineProb = Math.max(0, 50 - dToLine * 10)
+      const distFactor = Math.max(0, 30 - distFromShot * 1.5)
+      bp = lineProb + distFactor
     }
     return { index: i, x: d.x, y: d.y, onShotLine, blockingProbability: Math.min(100, bp), priority: 0 }
   })
@@ -238,7 +235,7 @@ export default function SoccerPitch({
     [shot, defenders, targetGoal, gk],
   )
   const defendersOnLine = useMemo(
-    () => blockingAnalysis.filter(d => d.onShotLine).sort((a, b) => b.blockingProbability - a.blockingProbability)
+    () => blockingAnalysis.filter(d => d.onShotLine && d.blockingProbability > 0).sort((a, b) => b.blockingProbability - a.blockingProbability)
       .map((d, i) => ({ ...d, priority: i + 1 })),
     [blockingAnalysis],
   )
@@ -400,10 +397,10 @@ export default function SoccerPitch({
 
         {/* ── Angle value badge near shot ── */}
         <g pointerEvents="none">
-          <rect x={shot.x * SCALE + 16} y={shot.y * SCALE - 36} width={56} height={20} rx={3}
-            fill="#000" stroke="#FF0000" strokeWidth={1.5} />
-          <text x={shot.x * SCALE + 44} y={shot.y * SCALE - 22}
-            fill="#FF0000" fontSize={11} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
+          <rect x={shot.x * SCALE + 10} y={shot.y * SCALE - 22} width={30} height={13} rx={3}
+            fill="#000" stroke="#FF0000" strokeWidth={0.5} />
+          <text x={shot.x * SCALE + 25} y={shot.y * SCALE - 13}
+            fill="#FF0000" fontSize={7} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
             {trueAngle.toFixed(1)}°
           </text>
         </g>
@@ -412,23 +409,40 @@ export default function SoccerPitch({
         {defendersOnLine.map((d) => {
           const dx = d.x * SCALE, dy = d.y * SCALE
           const strokeClr = d.priority === 1 ? '#FF0000' : d.priority === 2 ? '#FF00FF' : '#00FFFF'
+          const bgClr = d.priority === 1 ? 'rgba(255,0,0,0.25)' : d.priority === 2 ? 'rgba(255,0,255,0.2)' : 'rgba(0,255,255,0.2)'
           return (
             <g key={`highlight-${d.index}`} pointerEvents="none">
-              <circle cx={dx} cy={dy} r={15} fill="none" stroke={strokeClr} strokeWidth={3} opacity={0.9} />
-              <rect x={dx - 22} y={dy - 28} width={44} height={14} rx={2} fill="#000" />
-              <text x={dx} y={dy - 18} fill={strokeClr} fontSize={9} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
-                #{d.priority} ({d.blockingProbability.toFixed(0)}%)
+              <circle cx={dx} cy={dy} r={8} fill={bgClr} stroke={strokeClr} strokeWidth={2} opacity={0.9} />
+              <rect x={dx - 14} y={dy - 20} width={28} height={14} rx={3} fill="#000" stroke={strokeClr} strokeWidth={0.5} />
+              <text x={dx} y={dy - 10} fill={strokeClr} fontSize={8} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                {d.blockingProbability.toFixed(0)}%
               </text>
             </g>
           )
         })}
+
+        {/* ── Blocking % legend ── */}
+        {defendersOnLine.length > 0 && (
+          <g pointerEvents="none">
+            <rect x={8} y={8} width={130} height={44} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
+            <text x={14} y={20} fill="#FF6B35" fontSize={8} fontWeight="bold" fontFamily="monospace">
+              🛡️ Blocking %
+            </text>
+            <text x={14} y={32} fill="#A0A0A0" fontSize={7} fontFamily="Inter, sans-serif">
+              Likelihood to block the shot
+            </text>
+            <text x={14} y={42} fill="#606060" fontSize={6} fontFamily="Inter, sans-serif">
+              Based on distance &amp; position
+            </text>
+          </g>
+        )}
 
         {/* ── Defenders ── */}
         {defenders.map((def, i) => {
           const dx = def.x * SCALE, dy = def.y * SCALE
           const target: DragTarget = `defender-${i}`
           const active = isActive(target)
-          const size = active ? 26 : 20
+          const size = active ? 16 : 12
           return (
             <g key={`def-${i}`}
               style={{ cursor: 'grab' }}
@@ -437,10 +451,10 @@ export default function SoccerPitch({
               onPointerLeave={() => setHovered((h) => (h === target ? null : h))}
               opacity={dragging && dragging !== target ? 0.4 : 1}
             >
-              <rect x={dx - size / 2} y={dy - size / 2} width={size} height={size}
-                fill="#FF6B35" stroke="#000" strokeWidth={active ? 3 : 2} />
+              <rect x={dx - size / 2} y={dy - size / 2} width={size} height={size} rx={2}
+                fill="#FF6B35" stroke="#000" strokeWidth={active ? 2.5 : 1.5} />
               <text x={dx} y={dy + 1} textAnchor="middle" dominantBaseline="central"
-                fill="white" fontSize={active ? 12 : 10} fontWeight="900"
+                fill="white" fontSize={active ? 9 : 7} fontWeight="900"
                 fontFamily="Inter, sans-serif" pointerEvents="none">
                 D{i + 1}
               </text>
@@ -460,10 +474,10 @@ export default function SoccerPitch({
           onPointerEnter={() => setHovered('gk')}
           onPointerLeave={() => setHovered((h) => (h === 'gk' ? null : h))}
         >
-          <rect x={gk.x * SCALE - 14} y={gk.y * SCALE - 14} width={28} height={28}
-            fill="#FFD700" stroke="#000" strokeWidth={isActive('gk') ? 3 : 2} />
+          <rect x={gk.x * SCALE - 8} y={gk.y * SCALE - 8} width={16} height={16}
+            fill="#FFD700" stroke="#000" strokeWidth={isActive('gk') ? 2.5 : 1.5} rx={2} />
           <text x={gk.x * SCALE} y={gk.y * SCALE + 1} textAnchor="middle" dominantBaseline="central"
-            fill="#000" fontSize={isActive('gk') ? 12 : 10} fontWeight="900"
+            fill="#000" fontSize={isActive('gk') ? 9 : 7} fontWeight="900"
             fontFamily="Inter, sans-serif" pointerEvents="none">
             GK
           </text>
@@ -475,13 +489,11 @@ export default function SoccerPitch({
           onPointerEnter={() => setHovered('shot')}
           onPointerLeave={() => setHovered((h) => (h === 'shot' ? null : h))}
         >
-          <rect x={shot.x * SCALE - (isActive('shot') ? 18 : 14)}
-                y={shot.y * SCALE - (isActive('shot') ? 18 : 14)}
-                width={isActive('shot') ? 36 : 28}
-                height={isActive('shot') ? 36 : 28}
-            fill="#3B82F6" stroke="#000" strokeWidth={isActive('shot') ? 3 : 2.5} />
+          <circle cx={shot.x * SCALE} cy={shot.y * SCALE}
+                 r={isActive('shot') ? 11 : 8}
+            fill="#3B82F6" stroke="#000" strokeWidth={isActive('shot') ? 2.5 : 2} />
           <text x={shot.x * SCALE} y={shot.y * SCALE + 1} textAnchor="middle" dominantBaseline="central"
-            fill="white" fontSize={isActive('shot') ? 18 : 14} fontWeight="900" fontFamily="Inter, sans-serif" pointerEvents="none">
+            fill="white" fontSize={isActive('shot') ? 13 : 10} fontWeight="900" fontFamily="Inter, sans-serif" pointerEvents="none">
             ⚽
           </text>
         </g>
