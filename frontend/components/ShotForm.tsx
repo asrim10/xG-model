@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, useId } from 'react'
+import { useState, useId, useEffect, useRef } from 'react'
 import type { ShotRequest, PSxGRequest } from '@/lib/types'
-import {
-  BODY_PARTS,
+import { BODY_PARTS,
   SHOT_TYPES,
   SITUATIONS,
   PREVIOUS_ACTIONS,
   PLAYER_POSITIONS,
+  MAX_DEFENDERS,
+  DEFENDER_FORMATIONS,
 } from '@/lib/types'
 
 interface ShotFormProps {
@@ -153,6 +154,55 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
     update({ defenders: defs })
   }
 
+  const handleAddDefender = () => {
+    if (params.defenders.length >= MAX_DEFENDERS) return
+    // Pick a reasonable default position near the penalty area
+    const newDef = [75 + Math.random() * 25, 20 + Math.random() * 28] as [number, number]
+    update({ defenders: [...params.defenders, newDef] })
+  }
+
+  const handleRemoveDefender = (i: number) => {
+    update({ defenders: params.defenders.filter((_, idx) => idx !== i) })
+  }
+
+  const handleClearDefenders = () => {
+    update({ defenders: [] })
+  }
+
+  const handleSetFormation = (name: string) => {
+    if (DEFENDER_FORMATIONS[name]) {
+      update({ defenders: [...DEFENDER_FORMATIONS[name]] })
+    }
+  }
+
+  // Penalty auto-setup: position shot at penalty spot, GK on line, clear defenders
+  const prevSituationRef = useRef(params.shot_params.situation)
+
+  useEffect(() => {
+    const current = params.shot_params.situation
+    if (current === 'Penalty' && prevSituationRef.current !== 'Penalty') {
+      const toRight = params.target_goal === 'right'
+      onChange({
+        ...params,
+        shot_x: toRight ? 94 : 11,
+        shot_y: 34,
+        gk_x: toRight ? 104 : 1,
+        gk_y: 34,
+        defenders: [],
+        shot_params: {
+          ...params.shot_params,
+          bodyPart: params.shot_params.bodyPart === 'Head' ? 'Right Foot' : params.shot_params.bodyPart,
+        },
+      })
+    }
+    prevSituationRef.current = current
+  }, [params.shot_params.situation, params.target_goal])
+
+  const isPenalty = params.shot_params.situation === 'Penalty'
+  const availableBodyParts = isPenalty
+    ? BODY_PARTS.filter((p) => p !== 'Head')
+    : BODY_PARTS
+
   return (
     <div className="space-y-4">
       <Section label="Shot Position" icon="⚽" accentColor="#22C55E" defaultOpen>
@@ -170,22 +220,89 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
       </Section>
 
       <Section label="Defenders" icon="🛡️" accentColor="#FF6B35" defaultOpen>
+        {/* Formation presets */}
+        <div className="flex flex-wrap gap-1.5 mb-3 px-0.5">
+          {Object.keys(DEFENDER_FORMATIONS).map((name) => (
+            <button
+              key={name}
+              onClick={() => handleSetFormation(name)}
+              className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#222] text-[#FF6B35] hover:bg-[#333]"
+              style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+
+        {/* Defender count / manage bar */}
+        <div className="flex items-center justify-between mb-2 px-0.5">
+          <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">
+            {params.defenders.length} / {MAX_DEFENDERS}
+          </span>
+          <div className="flex gap-1.5">
+            {params.defenders.length > 0 && (
+              <button
+                onClick={handleClearDefenders}
+                className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#222] text-[#EF4444] hover:bg-[#333]"
+                style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+              >
+                Clear All
+              </button>
+            )}
+            <button
+              onClick={handleAddDefender}
+              disabled={params.defenders.length >= MAX_DEFENDERS}
+              className="text-[10px] font-black px-2 py-1 border-2 border-[#000] uppercase tracking-wider transition-none bg-[#22C55E] text-black disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{ boxShadow: '1.5px 1.5px 0px #000' }}
+            >
+              + Add
+            </button>
+          </div>
+        </div>
+
         <div className="space-y-2">
           {params.defenders.map((def, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2 p-2.5 border-2 border-[#000] bg-[#222]/50">
-              <span className="col-span-2 text-[10px] font-bold text-[#FF6B35] uppercase tracking-wider">Defender {i + 1}</span>
+            <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-2.5 border-2 border-[#000] bg-[#222]/50">
+              <div className="col-span-3 flex items-center justify-between">
+                <span className="text-[10px] font-bold text-[#FF6B35] uppercase tracking-wider">
+                  Defender {i + 1}
+                </span>
+                <button
+                  onClick={() => handleRemoveDefender(i)}
+                  className="text-[10px] font-black px-1.5 py-0.5 border-2 border-[#000] bg-[#222] text-[#EF4444] hover:bg-[#333] leading-none"
+                  title="Remove defender"
+                >
+                  ✕
+                </button>
+              </div>
               <SliderInput label="X" value={def[0]} min={0} max={105} onChange={(v) => updateDefender(i, v, def[1])} />
               <SliderInput label="Y" value={def[1]} min={0} max={68} onChange={(v) => updateDefender(i, def[0], v)} />
+              <div /> {/* spacer for the 3-col grid */}
             </div>
           ))}
+          {params.defenders.length === 0 && (
+            <div className="text-center py-3 border-2 border-dashed border-[#333] bg-[#1A1A1A]">
+              <span className="text-[11px] font-bold text-[#606060]">No defenders — tap <span className="text-[#22C55E]">+ Add</span> or pick a formation</span>
+            </div>
+          )}
         </div>
       </Section>
 
       <Section label="Shot Parameters" icon="🎯" accentColor="#FF6B35" defaultOpen>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
-          <SelectInput label="Body Part" value={params.shot_params.bodyPart} options={BODY_PARTS} onChange={(v) => updateShotParams({ bodyPart: v })} />
+          <SelectInput label="Body Part" value={params.shot_params.bodyPart} options={availableBodyParts} onChange={(v) => updateShotParams({ bodyPart: v })} />
           <SelectInput label="Shot Type" value={params.shot_params.shotType} options={SHOT_TYPES} onChange={(v) => updateShotParams({ shotType: v })} />
           <SelectInput label="Situation" value={params.shot_params.situation} options={SITUATIONS} onChange={(v) => updateShotParams({ situation: v })} />
+          {isPenalty && (
+            <div className="col-span-2 -mt-1.5">
+              <div className="flex items-center gap-2 px-2 py-1.5 border-2 border-[#EAB308] bg-[#EAB308]/10">
+                <span className="text-[10px]">🎯</span>
+                <span className="text-[10px] font-bold text-[#EAB308] uppercase tracking-wider">
+                  Penalty — shot &amp; GK locked to spot
+                </span>
+              </div>
+            </div>
+          )}
           <SelectInput label="Previous Action" value={params.shot_params.previousAction} options={PREVIOUS_ACTIONS} onChange={(v) => updateShotParams({ previousAction: v })} />
           <SelectInput label="Player Position" value={params.shot_params.playerPosition} options={PLAYER_POSITIONS} onChange={(v) => updateShotParams({ playerPosition: v })} />
           <SelectInput label="Target Goal" value={params.target_goal} options={['right', 'left'] as const} onChange={(v) => update({ target_goal: v as 'left' | 'right' })} />
