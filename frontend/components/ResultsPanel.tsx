@@ -1,16 +1,15 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { XGResponse, PSxGResponse } from '@/lib/types'
+import type { XGResponse } from '@/lib/types'
 
 interface ResultsPanelProps {
   result: XGResponse | null
-  psxgResult: PSxGResponse | null
   error: string | null
   loading: boolean
 }
 
-// ─── HERO xG Scoreboard ───
+/* ─── HERO xG Scoreboard ─── */
 function ScoreboardXG({ xg }: { xg: number }) {
   const pct = (xg * 100).toFixed(1)
   const getBg = () => {
@@ -36,30 +35,7 @@ function ScoreboardXG({ xg }: { xg: number }) {
   )
 }
 
-// ─── PSxG Scoreboard ───
-function ScoreboardPSxG({ psxg }: { psxg: number }) {
-  const pct = (psxg * 100).toFixed(1)
-  const getBg = () => {
-    if (psxg >= 0.85) return '#E91E63'
-    if (psxg >= 0.70) return '#E91E63'
-    if (psxg >= 0.50) return '#FF9800'
-    if (psxg >= 0.35) return '#EAB308'
-    if (psxg >= 0.20) return '#22C55E'
-    return '#6B7280'
-  }
-  return (
-    <div className="brutal flex flex-col items-center py-6 px-8" style={{ background: getBg() }}>
-      <span className="text-6xl font-black leading-none text-black tracking-tighter tabular-nums">
-        {pct}<span className="text-3xl">%</span>
-      </span>
-      <span className="text-xs font-bold text-black/70 uppercase tracking-widest mt-1">
-        Post-Shot xG (PSxG)
-      </span>
-    </div>
-  )
-}
-
-// ─── Tier Badge (blocky) ───
+/* ─── Tier Badge (blocky) ─── */
 function TierBadge({ xg }: { xg: number }) {
   const tier = useMemo(() => {
     if (xg < 0.02) return { label: 'EXTREMELY UNLIKELY', bg: '#6B7280' }
@@ -81,7 +57,7 @@ function TierBadge({ xg }: { xg: number }) {
   )
 }
 
-// ─── Stat Card (blocky) ───
+/* ─── Stat Card (blocky) ─── */
 function StatCard({ label, value, unit = '', icon, color }: {
   label: string; value: string | number; unit?: string; icon?: string; color: string
 }) {
@@ -101,7 +77,7 @@ function StatCard({ label, value, unit = '', icon, color }: {
   )
 }
 
-// ─── Defender Bar (blocky segmented) ───
+/* ─── Defender Bar (blocky segmented) ─── */
 function DefenderBar({ label, count, max = 5 }: { label: string; count: number; max?: number }) {
   const pct = Math.min((count / max) * 100, 100)
   return (
@@ -121,8 +97,8 @@ function DefenderBar({ label, count, max = 5 }: { label: string; count: number; 
   )
 }
 
-// ─── Main Component ───
-export default function ResultsPanel({ result, psxgResult, error, loading }: ResultsPanelProps) {
+/* ─── Main Component ─── */
+export default function ResultsPanel({ result, error, loading }: ResultsPanelProps) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-[#606060]">
@@ -130,7 +106,7 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
-        <span className="text-sm font-bold uppercase tracking-wider">Calculating xG + PSxG...</span>
+        <span className="text-sm font-bold uppercase tracking-wider">Calculating xG...</span>
       </div>
     )
   }
@@ -159,70 +135,18 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
 
   return (
     <div className="space-y-4 animate-count-up">
-      {/* Combined Scoreboard: xG + PSxG side by side */}
-      <div className="grid grid-cols-2 gap-3">
-        <ScoreboardXG xg={result.xg} />
-        {psxgResult && <ScoreboardPSxG psxg={psxgResult.psxg} />}
-      </div>
-
-      {/* Shot Quality = PSxG - xG */}
-      {psxgResult && (
-        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
-          <div className="text-center">
-            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">⚡ EXECUTION QUALITY</span>
-            <div className="mt-1 flex items-center justify-center gap-3">
-              <span className="font-black text-lg text-[#A0A0A0]">
-                PSxG <span className="text-[#CE93D8]">{(psxgResult.psxg * 100).toFixed(1)}%</span>
-              </span>
-              <span className="text-lg font-bold text-[#606060]">−</span>
-              <span className="font-black text-lg text-[#A0A0A0]">
-                xG <span className="text-[#22C55E]">{(result.xg * 100).toFixed(1)}%</span>
-              </span>
-              <span className="text-lg font-bold text-[#606060]">=</span>
-              <span
-                className="font-black text-2xl tabular-nums"
-                style={{ color: psxgResult.psxg > result.xg ? '#22C55E' : '#EF4444' }}
-              >
-                {((psxgResult.psxg - result.xg) * 100) > 0 ? '+' : ''}
-                {((psxgResult.psxg - result.xg) * 100).toFixed(1)}%
-              </span>
-            </div>
-            <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">
-              {psxgResult.psxg > result.xg
-                ? 'Well executed — better than the average finish'
-                : 'Below average execution for this chance'
-              }
-            </span>
-          </div>
-        </div>
-      )}
-
+      {/* Hero xG Scoreboard */}
+      <ScoreboardXG xg={result.xg} />
       <div className="flex justify-center">
         <TierBadge xg={result.xg} />
       </div>
 
-      {/* Key Metrics - xG + PSxG combined */}
+      {/* Key Metrics */}
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Distance" value={result.distance} unit="m" icon="📏" color="#3B82F6" />
         <StatCard label="Angle" value={result.angle} unit="°" icon="📐" color="#FF6B35" />
         <StatCard label="GK Distance" value={result.gk_distance} unit="m" icon="🧤" color="#FFD700" />
       </div>
-
-      {/* PSxG Breakdown */}
-      {psxgResult && (
-        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">⚙️ PSxG Breakdown</span>
-            <span className="text-[10px] font-bold text-[#606060] uppercase">Zone: {psxgResult.zone}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <StatCard label="GK Dive" value={psxgResult.gk_dive_distance} unit="m" icon="🏃" color="#CE93D8" />
-            <StatCard label="Ball Time" value={psxgResult.ball_travel_time} unit="s" icon="⏱" color="#CE93D8" />
-            <StatCard label="GK Reach" value={psxgResult.gk_reach_time} unit="s" icon="🧤" color="#CE93D8" />
-            <StatCard label="Margin" value={psxgResult.time_margin} unit="s" icon="📊" color="#CE93D8" />
-          </div>
-        </div>
-      )}
 
       {/* Defender Impact */}
       {result.defender_impact && (

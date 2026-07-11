@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useId } from 'react'
-import type { ShotRequest, PSxGRequest } from '@/lib/types'
+import type { ShotRequest } from '@/lib/types'
 import {
   BODY_PARTS,
   SHOT_TYPES,
@@ -12,9 +12,7 @@ import {
 
 interface ShotFormProps {
   params: ShotRequest
-  psxgParams: PSxGRequest
   onChange: (params: ShotRequest) => void
-  onPsxgChange: (params: PSxGRequest) => void
   onCalculate: () => void
   loading: boolean
 }
@@ -143,7 +141,7 @@ function QualityBadge({ label, value, color }: { label: string; value: number; c
 }
 
 /* ─── Main Form ─── */
-export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, onCalculate, loading }: ShotFormProps) {
+export default function ShotForm({ params, onChange, onCalculate, loading }: ShotFormProps) {
   const update = (patch: Partial<ShotRequest>) => onChange({ ...params, ...patch })
   const updateShotParams = (patch: Partial<ShotRequest['shot_params']>) =>
     onChange({ ...params, shot_params: { ...params.shot_params, ...patch } })
@@ -216,52 +214,6 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
         </div>
       </Section>
 
-      {/* PSxG Section */}
-      <Section label="PSxG (Execution)" icon="⚡" accentColor="#CE93D8" defaultOpen>
-        <SliderInput
-          label="Shot Speed"
-          value={psxgParams.shot_speed}
-          min={40} max={140} step={5}
-          unit=" km/h"
-          onChange={(v) => onPsxgChange({ ...psxgParams, shot_speed: v })}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <SliderInput
-            label="Target X (in goal)"
-            value={psxgParams.shot_end_x}
-            min={0} max={7.32} step={0.1}
-            unit="m"
-            onChange={(v) => onPsxgChange({ ...psxgParams, shot_end_x: v })}
-          />
-          <SliderInput
-            label="Target Y (in goal)"
-            value={psxgParams.shot_end_y}
-            min={0} max={2.44} step={0.1}
-            unit="m"
-            onChange={(v) => onPsxgChange({ ...psxgParams, shot_end_y: v })}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <SliderInput
-            label="GK Goal X"
-            value={psxgParams.gk_x}
-            min={0} max={7.32} step={0.1}
-            unit="m"
-            onChange={(v) => onPsxgChange({ ...psxgParams, gk_x: v })}
-          />
-          <SliderInput
-            label="GK Goal Y"
-            value={psxgParams.gk_y}
-            min={0} max={2.44} step={0.1}
-            unit="m"
-            onChange={(v) => onPsxgChange({ ...psxgParams, gk_y: v })}
-          />
-        </div>
-        <p className="text-[10px] font-bold text-[#606060] uppercase tracking-wider text-center pt-1">
-          🖱️ Drag ball &amp; GK in goal frame view above
-        </p>
-      </Section>
-
       {/* Brutal Calculate Button */}
       <button
         onClick={onCalculate}
@@ -281,7 +233,7 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
-            CALCULATE XG + PSxG
+            CALCULATE XG
           </span>
         )}
       </button>

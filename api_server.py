@@ -47,49 +47,6 @@ class XGResponse(BaseModel):
     success: bool
     message: str = ""
 
-
-# ===== PSxG Models =====
-class PSxGRequest(BaseModel):
-    shot_end_x: float  # Horizontal position in goal (0-7.32m, 0=left post)
-    shot_end_y: float  # Vertical position in goal (0-2.44m, 0=ground)
-    shot_speed: float  # Shot speed in km/h
-    gk_x: float  # GK horizontal position in goal frame
-    gk_y: float  # GK vertical position (0=ground)
-    shot_distance: float = 15.0  # Distance from which shot was taken
-
-
-class PSxGResponse(BaseModel):
-    psxg: float
-    zone: str
-    gk_dive_distance: float
-    ball_travel_time: float
-    gk_reach_time: float
-    time_margin: float
-    save_difficulty: str
-    model_used: str
-    shot_speed: float
-    dist_from_center: float
-    success: bool
-    message: str = ""
-
-
-class ZonePSxGRequest(BaseModel):
-    gk_x: float = 3.66
-    gk_y: float = 0.0
-    shot_speed: float = 80.0
-    shot_distance: float = 15.0
-
-def check_psxg_model():
-    """Check if PSxG model files are available"""
-    required_files = ['psxg_model.pkl', 'psxg_scaler.pkl', 'psxg_features.pkl']
-    all_exist = all(os.path.exists(f) for f in required_files)
-    if all_exist:
-        print("[OK] Found PSxG model files")
-    else:
-        print("[⚠️] PSxG model files not found - run train_psxg_model.py")
-    return all_exist
-
-
 def check_model_files():
     """Check which model files are available"""
     models_priority = [
@@ -118,19 +75,23 @@ def check_model_files():
 
 @app.on_event("startup")
 async def startup_event():
-    """Check model files on startup"""
-    xg_success, xg_status = check_model_files()
-    psxg_success = check_psxg_model()
+    """Check model files on startup and open browser"""
+    success, status = check_model_files()
 
-    if xg_success and psxg_success:
-        print(f"⚽ xG + PSxG Calculator Ready!")
-        print(f"   📐 xG: {xg_status}")
-        print(f"   ⚡ PSxG: xgboost")
-    elif xg_success:
-        print(f"🎯 xG ready ({xg_status}), but PSxG model not available")
-        print("🔧 Run train_psxg_model.py to train PSxG model")
+    if success:
+        print(f"🎯 xG Calculator ready! Using {status} model")
+
+        # Open browser after model check
+        def open_browser():
+            import time
+            time.sleep(1.5)  # Wait for server to fully start
+            webbrowser.open('http://localhost:8000')
+
+        # Run in separate thread to not block startup
+        threading.Thread(target=open_browser, daemon=True).start()
     else:
-        print(f"⚠️ Models not fully available: {xg_status}")
+        print(f"⚠️ Server started but model files not available: {status}")
+        print("🔧 Run train_ultimate_model.py to train a model")
 
 @app.get("/")
 async def serve_index():
@@ -175,94 +136,6 @@ async def health_check():
         "model_available": success,
         "model_type": model_type if success else "none"
     }
-
-@app.post("/calculate_psxg", response_model=PSxGResponse)
-async def calculate_psxg_endpoint(request: PSxGRequest):
-    """Calculate PSxG (Post-Shot Expected Goals)"""
-    try:
-        from calculate_psxg import calculate_psxg
-
-        result = calculate_psxg(
-            shot_end_x=request.shot_end_x,
-            shot_end_y=request.shot_end_y,
-            shot_speed=request.shot_speed,
-            gk_x=request.gk_x,
-            gk_y=request.gk_y,
-            shot_distance=request.shot_distance
-        )
-
-        return PSxGResponse(
-            psxg=result['psxg'],
-            zone=result['zone'],
-            gk_dive_distance=result['gk_dive_distance'],
-            ball_travel_time=result['ball_travel_time'],
-            gk_reach_time=result['gk_reach_time'],
-            time_margin=result['time_margin'],
-            save_difficulty=result['save_difficulty'],
-            model_used=result['model_used'],
-            shot_speed=result['shot_speed'],
-            dist_from_center=result['dist_from_center'],
-            success=True,
-            message=f"PSxG calculated using {result['model_used']} model"
-        )
-
-    except Exception as e:
-        import traceback
-        print(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"Error calculating PSxG: {str(e)}")
-
-
-@app.get("/psxg_zones")
-async def get_psxg_zones():
-    """Get base PSxG values for each goal zone"""
-    try:
-        from calculate_psxg import get_zone_psxg_map
-        return {"zones": get_zone_psxg_map(), "goal_width": 7.32, "goal_height": 2.44}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.post("/calculate_zone_psxg")
-async def calculate_zone_psxg(request: ZonePSxGRequest):
-    """Calculate PSxG for all 12 zones (4x3 grid)"""
-    try:
-        from calculate_psxg import calculate_psxg
-
-        GOAL_WIDTH = 7.32
-        GOAL_HEIGHT = 2.44
-        cols, rows = 4, 3
-        col_width, row_height = GOAL_WIDTH / cols, GOAL_HEIGHT / rows
-
-        zones = []
-        for r in range(rows):
-            for c in range(cols):
-                cx, cy = (c + 0.5) * col_width, (r + 0.5) * row_height
-                res = calculate_psxg(
-                    shot_end_x=cx, shot_end_y=cy,
-                    shot_speed=request.shot_speed,
-                    gk_x=request.gk_x, gk_y=request.gk_y,
-                    shot_distance=request.shot_distance
-                )
-                zones.append({
-                    'row': r, 'col': c,
-                    'center_x': round(cx, 3), 'center_y': round(cy, 3),
-                    'psxg': res['psxg'],
-                    'zone_name': res['zone'],
-                    'save_difficulty': res['save_difficulty']
-                })
-
-        return {
-            'zones': zones,
-            'gk_position': {'x': request.gk_x, 'y': request.gk_y},
-            'shot_speed': request.shot_speed,
-            'shot_distance': request.shot_distance,
-            'grid': {'cols': cols, 'rows': rows},
-            'goal': {'width': GOAL_WIDTH, 'height': GOAL_HEIGHT},
-            'success': True
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/calculate_xg", response_model=XGResponse)
 async def calculate_xg_endpoint(request: ShotRequest):
