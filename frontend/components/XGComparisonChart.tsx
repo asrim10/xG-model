@@ -19,8 +19,8 @@ interface ComparisonChartProps {
 /* ─── Blocky chart card ─── */
 function BlockCard({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
-    <div style={{ border: '2px solid var(--clr-border)', background: 'var(--clr-surface-card)', boxShadow: '4px 4px 0px var(--clr-border)', padding: 16 }}>
-      <h4 className="text-xs font-black uppercase tracking-wider mb-3 flex items-center gap-1.5" style={{ color: 'var(--clr-text-secondary)' }}>
+    <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+      <h4 className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider mb-3 flex items-center gap-1.5">
         <span>{icon}</span>
         {title}
       </h4>
@@ -37,16 +37,16 @@ function BlockyBar({ label, value, unit, max, color }: {
   return (
     <div>
       <div className="flex justify-between text-[11px] mb-1.5">
-        <span className="font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
+        <span className="font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
         <span className="font-black font-mono tabular-nums" style={{ color }}>{value.toFixed(1)}{unit}</span>
       </div>
-      <div className="h-5" style={{ border: '2px solid var(--clr-border)', background: 'var(--clr-surface-elevated)', boxShadow: '2px 2px 0px var(--clr-border)' }}>
+      <div className="h-5 border-2 border-[#000] bg-[#222]" style={{ boxShadow: '2px 2px 0px #000' }}>
         <div
-          className="h-full transition-all duration-500"
-          style={{ width: `${Math.max(2, pct)}%`, background: color, borderRight: '2px solid var(--clr-border)' }}
+          className="h-full border-r-2 border-[#000] transition-all duration-500"
+          style={{ width: `${Math.max(2, pct)}%`, background: color }}
         />
       </div>
-      <div className="flex justify-between text-[10px] font-bold mt-0.5" style={{ color: 'var(--clr-text-tertiary)' }}>
+      <div className="flex justify-between text-[10px] font-bold text-[#606060] mt-0.5">
         <span>0{unit}</span>
         <span>{max}{unit}</span>
       </div>
@@ -55,12 +55,12 @@ function BlockyBar({ label, value, unit, max, color }: {
 }
 
 const tooltipStyle = {
-  background: 'var(--clr-surface-elevated)',
-  border: '2px solid var(--clr-border)',
+  background: '#222',
+  border: '2px solid #000',
   borderRadius: 0,
   fontSize: 12,
-  color: 'var(--clr-text-primary)',
-  boxShadow: '3px 3px 0px var(--clr-border)',
+  color: '#F0F0F0',
+  boxShadow: '3px 3px 0px #000',
 }
 
 export default function XGComparisonChart({ result }: ComparisonChartProps) {

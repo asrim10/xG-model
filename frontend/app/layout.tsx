@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
-import { ThemeProvider } from "@/lib/ThemeContext";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -31,16 +30,15 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      style={{ colorScheme: "dark" }}
     >
-      <body className="h-full font-sans" style={{ background: 'var(--clr-surface-base)', color: 'var(--clr-text-primary)' }}>
-        <ThemeProvider>
-          <div className="flex h-full">
-            <Sidebar />
-            <main className="flex-1 overflow-y-auto min-h-screen">
-              {children}
-            </main>
-          </div>
-        </ThemeProvider>
+      <body className="h-full bg-[#0D0D0D] text-[#F0F0F0] font-sans">
+        <div className="flex h-full">
+          <Sidebar />
+          <main className="flex-1 overflow-y-auto min-h-screen">
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );

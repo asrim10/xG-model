@@ -301,7 +301,7 @@ export default function SoccerPitch({
         {/* ── Dimension label ── */}
         <text x={pw / 2} y={SCALE + 14}
           textAnchor="middle"
-          fill="color-mix(in srgb, var(--clr-text-primary) 25%, transparent)" fontSize={10} fontWeight="bold" fontFamily="monospace"
+          fill="rgba(255,255,255,0.25)" fontSize={10} fontWeight="bold" fontFamily="monospace"
           pointerEvents="none">
           105m × 68m
         </text>
@@ -401,9 +401,9 @@ export default function SoccerPitch({
         {/* ── Angle value badge near shot ── */}
         <g pointerEvents="none">
           <rect x={shot.x * SCALE + 16} y={shot.y * SCALE - 36} width={56} height={20} rx={3}
-            fill="var(--clr-surface-base)" stroke="var(--clr-accent-red)" strokeWidth={1.5} />
+            fill="#000" stroke="#FF0000" strokeWidth={1.5} />
           <text x={shot.x * SCALE + 44} y={shot.y * SCALE - 22}
-            fill="var(--clr-accent-red)" fontSize={11} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
+            fill="#FF0000" fontSize={11} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
             {trueAngle.toFixed(1)}°
           </text>
         </g>
@@ -488,11 +488,11 @@ export default function SoccerPitch({
 
         {/* ── Coords badge ── */}
         <g pointerEvents="none">
-          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="var(--clr-surface-base)" stroke="var(--clr-text-tertiary)" strokeWidth={1} />
-          <text x={14} y={ph - 32} fill="var(--clr-text-primary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
+          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
+          <text x={14} y={ph - 32} fill="#FFF" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
             ({shot.x.toFixed(0)},{shot.y.toFixed(0)}) {shotDistance.toFixed(1)}m
           </text>
-          <text x={14} y={ph - 18} fill="var(--clr-accent-red)" fontSize={9} fontFamily="monospace" fontWeight="bold">
+          <text x={14} y={ph - 18} fill="#FF0000" fontSize={9} fontFamily="monospace" fontWeight="bold">
             {trueAngle.toFixed(1)}° | GK {gkDistance.toFixed(1)}m
           </text>
         </g>
@@ -500,34 +500,18 @@ export default function SoccerPitch({
         {/* ── xG Grid legend ── */}
         {showXgGrid && (
           <g pointerEvents="none">
-            <rect x={pw - 136} y={8} width={130} height={60} rx={3} fill="var(--clr-surface-base)" stroke="var(--clr-text-tertiary)" strokeWidth={1} />
-            <text x={pw - 132} y={22} fill="var(--clr-accent-orange)" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <rect x={pw - 136} y={8} width={130} height={60} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
+            <text x={pw - 132} y={22} fill="#FF9800" fontSize={9} fontWeight="bold" fontFamily="monospace">
               📊 xG Grid ON
             </text>
-            <text x={pw - 132} y={34} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={34} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
               🟢 15%+ | 🟡 4-15% | 🔴 &lt;4%
             </text>
-            <text x={pw - 132} y={48} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={48} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
               (historical averages)
             </text>
-            <text x={pw - 132} y={60} fill="var(--clr-text-tertiary)" fontSize={7} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={60} fill="#606060" fontSize={7} fontFamily="Inter, sans-serif">
               Toggle in toolbar
-            </text>
-          </g>
-        )}
-
-        {/* ── Voronoi legend ── */}
-        {showVoronoi && (
-          <g pointerEvents="none">
-            <rect x={pw - 140} y={8} width={132} height={52} rx={3} fill="var(--clr-surface-base)" stroke="var(--clr-text-tertiary)" strokeWidth={1} />
-            <text x={pw - 136} y={22} fill="var(--clr-accent-cyan)" fontSize={9} fontWeight="bold" fontFamily="monospace">
-              🔷 Voronoi ON
-            </text>
-            <text x={pw - 136} y={34} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
-              Zones show space control
-            </text>
-            <text x={pw - 136} y={48} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
-              Toggle in pitch toolbar
             </text>
           </g>
         )}
