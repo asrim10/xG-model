@@ -89,13 +89,13 @@ function StatCard({ label, value, unit = '', icon, color }: {
     ? value.toFixed(4) : typeof value === 'number' ? value.toFixed(1) : value
 
   return (
-    <div className="border-2 border-[#000] bg-[#1A1A1A] p-3" style={{ boxShadow: '3px 3px 0px #000' }}>
+    <div className="border-2 p-3" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-surface-card)', boxShadow: '3px 3px 0px var(--clr-border)' }}>
       <div className="flex items-center gap-2 mb-1">
         {icon && <span className="text-sm">{icon}</span>}
-        <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">{label}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-tertiary)' }}>{label}</span>
       </div>
       <span className="text-xl font-black font-mono tabular-nums" style={{ color }}>
-        {displayValue}<span className="text-xs font-bold ml-0.5 text-[#606060]">{unit}</span>
+        {displayValue}<span className="text-xs font-bold ml-0.5" style={{ color: 'var(--clr-text-tertiary)' }}>{unit}</span>
       </span>
     </div>
   )
@@ -106,17 +106,17 @@ function DefenderBar({ label, count, max = 5 }: { label: string; count: number; 
   const pct = Math.min((count / max) * 100, 100)
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] font-bold text-[#A0A0A0] uppercase tracking-wider w-20 shrink-0">{label}</span>
-      <div className="flex-1 h-4 border-2 border-[#000] bg-[#222]" style={{ boxShadow: '2px 2px 0px #000' }}>
+      <span className="text-[11px] font-bold uppercase tracking-wider w-20 shrink-0" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
+      <div className="flex-1 h-4 border-2" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-surface-elevated)', boxShadow: '2px 2px 0px var(--clr-border)' }}>
         <div
           className="h-full border-r-2 border-[#000] transition-all duration-500"
           style={{
             width: `${Math.max(2, pct)}%`,
-            background: count > 0 ? '#FF6B35' : 'transparent',
+            background: count > 0 ? 'var(--clr-accent-orange)' : 'transparent',
           }}
         />
       </div>
-      <span className="text-xs font-black font-mono tabular-nums text-[#F0F0F0] w-4 text-right">{count}</span>
+      <span className="text-xs font-black font-mono tabular-nums w-4 text-right" style={{ color: 'var(--clr-text-primary)' }}>{count}</span>
     </div>
   )
 }
@@ -125,8 +125,8 @@ function DefenderBar({ label, count, max = 5 }: { label: string; count: number; 
 export default function ResultsPanel({ result, psxgResult, error, loading }: ResultsPanelProps) {
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-[#606060]">
-        <svg className="animate-spin h-8 w-8 mb-4 text-[#22C55E]" viewBox="0 0 24 24">
+      <div className="flex flex-col items-center justify-center py-16" style={{ color: 'var(--clr-text-tertiary)' }}>
+        <svg className="animate-spin h-8 w-8 mb-4" viewBox="0 0 24 24" style={{ color: 'var(--clr-accent-green)' }}>
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
@@ -138,7 +138,7 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <div className="border-2 border-[#000] bg-[#EF4444] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+        <div className="border-2 p-4" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-accent-red)', boxShadow: '4px 4px 0px var(--clr-border)' }}>
           <p className="text-sm font-bold text-black uppercase tracking-wider">{error}</p>
         </div>
       </div>
@@ -147,10 +147,10 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
 
   if (!result) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-[#606060]">
-        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+      <div className="flex flex-col items-center justify-center py-16" style={{ color: 'var(--clr-text-tertiary)' }}>
+        <div className="border-2 p-4" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-surface-card)', boxShadow: '4px 4px 0px var(--clr-border)' }}>
           <p className="text-sm font-bold uppercase tracking-wider">
-            Adjust parameters and click <span className="text-[#22C55E]">CALCULATE XG</span>
+            Adjust parameters and click <span style={{ color: 'var(--clr-accent-green)' }}>CALCULATE XG</span>
           </p>
         </div>
       </div>
@@ -167,27 +167,27 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
 
       {/* Shot Quality = PSxG - xG */}
       {psxgResult && (
-        <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
+        <div className="border-2 p-4" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-surface-card)', boxShadow: '3px 3px 0px var(--clr-border)' }}>
           <div className="text-center">
-            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">⚡ EXECUTION QUALITY</span>
+            <span className="text-xs font-black uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>⚡ EXECUTION QUALITY</span>
             <div className="mt-1 flex items-center justify-center gap-3">
-              <span className="font-black text-lg text-[#A0A0A0]">
-                PSxG <span className="text-[#CE93D8]">{(psxgResult.psxg * 100).toFixed(1)}%</span>
+              <span className="font-black text-lg" style={{ color: 'var(--clr-text-secondary)' }}>
+                PSxG <span style={{ color: 'var(--clr-accent-purple)' }}>{(psxgResult.psxg * 100).toFixed(1)}%</span>
               </span>
-              <span className="text-lg font-bold text-[#606060]">−</span>
-              <span className="font-black text-lg text-[#A0A0A0]">
-                xG <span className="text-[#22C55E]">{(result.xg * 100).toFixed(1)}%</span>
+              <span className="text-lg font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>−</span>
+              <span className="font-black text-lg" style={{ color: 'var(--clr-text-secondary)' }}>
+                xG <span style={{ color: 'var(--clr-accent-green)' }}>{(result.xg * 100).toFixed(1)}%</span>
               </span>
-              <span className="text-lg font-bold text-[#606060]">=</span>
+              <span className="text-lg font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>=</span>
               <span
                 className="font-black text-2xl tabular-nums"
-                style={{ color: psxgResult.psxg > result.xg ? '#22C55E' : '#EF4444' }}
+                style={{ color: psxgResult.psxg > result.xg ? 'var(--clr-accent-green)' : 'var(--clr-accent-red)' }}
               >
                 {((psxgResult.psxg - result.xg) * 100) > 0 ? '+' : ''}
                 {((psxgResult.psxg - result.xg) * 100).toFixed(1)}%
               </span>
             </div>
-            <span className="text-[10px] font-bold text-[#606060] uppercase tracking-wider">
+            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-tertiary)' }}>
               {psxgResult.psxg > result.xg
                 ? 'Well executed — better than the average finish'
                 : 'Below average execution for this chance'
@@ -212,8 +212,8 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
       {psxgResult && (
         <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">⚙️ PSxG Breakdown</span>
-            <span className="text-[10px] font-bold text-[#606060] uppercase">Zone: {psxgResult.zone}</span>
+            <span className="text-xs font-black uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>⚙️ PSxG Breakdown</span>
+            <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--clr-text-tertiary)' }}>Zone: {psxgResult.zone}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <StatCard label="GK Dive" value={psxgResult.gk_dive_distance} unit="m" icon="🏃" color="#CE93D8" />
@@ -228,9 +228,9 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
       {result.defender_impact && (
         <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '3px 3px 0px #000' }}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider">🛡️ DEFENDER IMPACT</span>
+            <span className="text-xs font-black uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>🛡️ DEFENDER IMPACT</span>
             {(result.defender_impact.total_reduction ?? 0) > 0 && (
-              <span className="inline-block px-2 py-0.5 text-[10px] font-black text-black bg-[#EF4444] border-2 border-[#000] tabular-nums">
+              <span className="inline-block px-2 py-0.5 text-[10px] font-black text-black border-2 tabular-nums" style={{ background: 'var(--clr-accent-red)', borderColor: 'var(--clr-border)' }}>
                 -{(result.defender_impact.total_reduction * 100).toFixed(1)}%
               </span>
             )}
@@ -245,7 +245,7 @@ export default function ResultsPanel({ result, psxgResult, error, loading }: Res
       )}
 
       {result.message && (
-        <p className="text-[10px] font-bold text-[#606060] text-center uppercase tracking-wider">{result.message}</p>
+        <p className="text-[10px] font-bold text-center uppercase tracking-wider" style={{ color: 'var(--clr-text-tertiary)' }}>{result.message}</p>
       )}
     </div>
   )
