@@ -36,7 +36,7 @@ function Section({
   const [open, setOpen] = useState(defaultOpen)
   const id = useId()
   return (
-    <div className="border-2 border-[#000] bg-[#1A1A1A]">
+    <div className="border-2" style={{ borderColor: 'var(--clr-border)', background: 'var(--clr-surface-card)' }}>
       <button
         onClick={() => setOpen(!open)}
         className="collapsible-header"
@@ -50,10 +50,9 @@ function Section({
           >
             {icon}
           </span>
-          <span className="text-sm font-bold text-[#F0F0F0] uppercase tracking-wide">{label}</span>
-        </div>
-        <svg
-          className={`collapsible-chevron w-4 h-4 text-[#606060] ${open ? 'open' : ''}`}
+          <span            className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--clr-text-primary)' }}>{label}</span>
+        </div>          <svg
+            className={`collapsible-chevron w-4 h-4 ${open ? 'open' : ''}`} style={{ color: 'var(--clr-text-tertiary)' }}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
@@ -80,8 +79,8 @@ function SliderInput({
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between items-center">
-        <span className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
-        <span className="text-xs font-bold font-mono tabular-nums text-[#F0F0F0] bg-[#222] border-2 border-[#000] px-2 py-0.5">
+        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
+        <span className="text-xs font-bold font-mono tabular-nums px-2 py-0.5 border-2" style={{ color: 'var(--clr-text-primary)', background: 'var(--clr-surface-elevated)', borderColor: 'var(--clr-border)' }}>
           {value}{unit}
         </span>
       </div>
@@ -89,9 +88,9 @@ function SliderInput({
         type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         className="w-full"
-        style={{ background: `linear-gradient(to right, #22C55E ${pct}%, #222 ${pct}%)` }}
+        style={{ background: `linear-gradient(to right, var(--clr-accent-green) ${pct}%, var(--clr-surface-elevated) ${pct}%)` }}
       />
-      <div className="flex justify-between text-[10px] font-bold text-[#606060]">
+      <div className="flex justify-between text-[10px] font-bold" style={{ color: 'var(--clr-text-tertiary)' }}>
         <span>{min}</span>
         <span>{max}</span>
       </div>
@@ -107,11 +106,11 @@ function SelectInput({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</label>
+      <label className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full text-sm px-3 py-2 text-[#F0F0F0]"
+        className="w-full text-sm px-3 py-2" style={{ color: 'var(--clr-text-primary)' }}
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>{opt}</option>
@@ -127,7 +126,7 @@ function ToggleInput({ label, value, onChange }: { label: string; value: boolean
     <label className="toggle">
       <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
       <div className="toggle-track" />
-      <span className="text-sm font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
+      <span className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
     </label>
   )
 }
@@ -135,8 +134,8 @@ function ToggleInput({ label, value, onChange }: { label: string; value: boolean
 /* ─── Quality Badge ─── */
 function QualityBadge({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div className="flex items-center justify-between px-3 py-2 border-2 border-[#000]" style={{ background: `${color}15` }}>
-      <span className="text-xs font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
+    <div className="flex items-center justify-between px-3 py-2 border-2" style={{ background: `${color}15`, borderColor: 'var(--clr-border)' }}>
+      <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--clr-text-secondary)' }}>{label}</span>
       <span className="text-sm font-black font-mono tabular-nums" style={{ color }}>{value}</span>
     </div>
   )
@@ -172,8 +171,8 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
       <Section label="Defenders" icon="🛡️" accentColor="#FF6B35" defaultOpen>
         <div className="space-y-2">
           {params.defenders.map((def, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2 p-2.5 border-2 border-[#000] bg-[#222]/50">
-              <span className="col-span-2 text-[10px] font-bold text-[#FF6B35] uppercase tracking-wider">Defender {i + 1}</span>
+            <div key={i} className="grid grid-cols-2 gap-2 p-2.5 border-2" style={{ borderColor: 'var(--clr-border)', background: 'color-mix(in srgb, var(--clr-surface-elevated) 50%, transparent)' }}>
+              <span className="col-span-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--clr-accent-orange)' }}>Defender {i + 1}</span>
               <SliderInput label="X" value={def[0]} min={0} max={105} onChange={(v) => updateDefender(i, v, def[1])} />
               <SliderInput label="Y" value={def[1]} min={0} max={68} onChange={(v) => updateDefender(i, def[0], v)} />
             </div>
@@ -257,7 +256,7 @@ export default function ShotForm({ params, psxgParams, onChange, onPsxgChange, o
             onChange={(v) => onPsxgChange({ ...psxgParams, gk_y: v })}
           />
         </div>
-        <p className="text-[10px] font-bold text-[#606060] uppercase tracking-wider text-center pt-1">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-center pt-1" style={{ color: 'var(--clr-text-tertiary)' }}>
           🖱️ Drag ball &amp; GK in goal frame view above
         </p>
       </Section>

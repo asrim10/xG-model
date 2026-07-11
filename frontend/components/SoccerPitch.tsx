@@ -214,15 +214,14 @@ export default function SoccerPitch({
           </text>
         </g>
 
-        {/* ── Trajectory ── */}
-        <path
-          d={`M ${targetGoalX} ${gyc - 3.66 * SCALE} Q ${(shot.x * SCALE + targetGoalX) / 2} ${shot.y * SCALE} ${shot.x * SCALE} ${shot.y * SCALE}`}
-          fill="none" stroke="#3B82F6" strokeWidth={2} strokeDasharray="6 4" opacity={0.5} pointerEvents="none" />
+        {/* ── Trajectory (straight through center of goal) ── */}
+        <line x1={targetGoalX} y1={gyc} x2={shot.x * SCALE} y2={shot.y * SCALE}
+          stroke="#3B82F6" strokeWidth={2} strokeDasharray="6 4" opacity={0.5} pointerEvents="none" />
 
         {/* ── Coords badge ── */}
         <g pointerEvents="none">
-          <rect x={8} y={ph - 28} width={120} height={20} fill="#000" />
-          <text x={14} y={ph - 14} fill="#FFF" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
+          <rect x={8} y={ph - 28} width={120} height={20} fill="var(--clr-border)" />
+          <text x={14} y={ph - 14} fill="var(--clr-text-primary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
             ({shot.x.toFixed(0)},{shot.y.toFixed(0)}) {shotDistance.toFixed(0)}m
           </text>
         </g>
@@ -230,7 +229,7 @@ export default function SoccerPitch({
         {/* ── Hint ── */}
         {!dragging && (
           <text x={pw / 2} y={ph - 12} textAnchor="middle"
-            fill="rgba(255,255,255,0.20)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold" pointerEvents="none">
+            fill="var(--clr-text-tertiary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold" pointerEvents="none" opacity={0.4}>
             DRAG ⚽ GK D1-D4 ON THE PITCH
           </text>
         )}
