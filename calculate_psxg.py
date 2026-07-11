@@ -48,14 +48,30 @@ def calculate_psxg(shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_distance
     shot_end_y = np.clip(shot_end_y, 0.01, GOAL_HEIGHT - 0.01)
     shot_speed = np.clip(shot_speed, 40, 130)
     gk_x = np.clip(gk_x, 0.5, GOAL_WIDTH - 0.5)
-    gk_y = np.clip(gk_y, 0, 1.5)
+    gk_y = np.clip(gk_y, 0, GOAL_HEIGHT - 0.01)  # Allow GK anywhere in the goal (GK_STANDING_REACH=2.30m handles reach physics)
     shot_distance = np.clip(shot_distance, 5, 40)
+
+    # Calculate GK dive distance first (for hybrid blending)
+    gk_dive_distance = np.sqrt((shot_end_x - gk_x)**2 + (shot_end_y - gk_y)**2)
 
     # Try to use trained model first
     try:
         psxg, model_used = _calculate_with_model(
             shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_distance
         )
+
+        # Hybrid blending: blend XGBoost prediction with physics when GK is close
+        # This ensures that when the GK is perfectly positioned (dive distance ≈ 0),
+        # the PSxG correctly approaches ~5% even if the model didn't learn this edge case
+        if gk_dive_distance < 0.8:
+            physics_psxg = _calculate_physics_based(
+                shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, shot_distance
+            )
+            # Blend weight: 0.0 at dive=0, 1.0 at dive=0.8+ (full model)
+            blend_weight = gk_dive_distance / 0.8 if gk_dive_distance < 0.8 else 1.0
+            psxg = physics_psxg * (1 - blend_weight) + psxg * blend_weight
+            model_used = f"hybrid_blend_{model_used}"
+
     except Exception as e:
         print(f"Model not available, using physics-based calculation: {e}")
         psxg = _calculate_physics_based(
@@ -219,20 +235,26 @@ def _calculate_physics_based(shot_end_x, shot_end_y, shot_speed, gk_x, gk_y, sho
     else:
         timing_save_prob = 0.02
 
-    # Corner penalty
-    corner_penalty = 1.0
+    # Base position penalty (inherent difficulty of saving shots in certain areas)
+    base_penalty = 1.0
     if shot_end_y > 2.0:  # Top area
         if shot_end_x < 1.5 or shot_end_x > 5.82:
-            corner_penalty = 0.4
+            base_penalty = 0.4
         else:
-            corner_penalty = 0.6
+            base_penalty = 0.6
     elif shot_end_y < 0.4:  # Bottom area
         if shot_end_x < 1.0 or shot_end_x > 6.32:
-            corner_penalty = 0.5
+            base_penalty = 0.5
         else:
-            corner_penalty = 0.7
+            base_penalty = 0.7
     elif shot_end_x < 1.5 or shot_end_x > 5.82:  # Sides
-        corner_penalty = 0.75
+        base_penalty = 0.75
+
+    # GK proximity factor: when GK is right at the ball, no penalty (easy save)
+    # When GK is far, apply the full base_penalty
+    gk_dive_distance = np.sqrt((shot_end_x - gk_x)**2 + (shot_end_y - gk_y)**2)
+    gk_proximity = 1.0 - np.exp(-2.0 * gk_dive_distance)  # 0 when close, → 1 when far
+    corner_penalty = 1.0 - gk_proximity * (1.0 - base_penalty)
 
     save_prob = timing_save_prob * corner_penalty
     psxg = 1 - save_prob
