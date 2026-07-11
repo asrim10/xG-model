@@ -154,7 +154,7 @@ export default function SoccerPitch({
           const dx = def.x * SCALE, dy = def.y * SCALE
           const target: DragTarget = `defender-${i}`
           const active = isActive(target)
-          const size = active ? 14 : 10
+          const size = active ? 26 : 20
           return (
             <g key={`def-${i}`}
               style={{ cursor: 'grab' }}
@@ -164,9 +164,9 @@ export default function SoccerPitch({
               opacity={dragging && dragging !== target ? 0.4 : 1}
             >
               <rect x={dx - size / 2} y={dy - size / 2} width={size} height={size}
-                fill="#FF6B35" stroke="#000" strokeWidth={active ? 2.5 : 1.5} />
-              <text x={dx} y={dy + 0.5} textAnchor="middle" dominantBaseline="central"
-                fill="white" fontSize={active ? 9 : 7} fontWeight="900"
+                fill="#FF6B35" stroke="#000" strokeWidth={active ? 3 : 2} />
+              <text x={dx} y={dy + 1} textAnchor="middle" dominantBaseline="central"
+                fill="white" fontSize={active ? 12 : 10} fontWeight="900"
                 fontFamily="Inter, sans-serif" pointerEvents="none">
                 D{i + 1}
               </text>
@@ -186,10 +186,11 @@ export default function SoccerPitch({
           onPointerEnter={() => setHovered('gk')}
           onPointerLeave={() => setHovered((h) => (h === 'gk' ? null : h))}
         >
-          <rect x={gk.x * SCALE - 6} y={gk.y * SCALE - 6} width={12} height={12}
-            fill="#FFD700" stroke="#000" strokeWidth={isActive('gk') ? 2.5 : 1.5} />
-          <text x={gk.x * SCALE} y={gk.y * SCALE + 0.5} textAnchor="middle" dominantBaseline="central"
-            fill="#000" fontSize={isActive('gk') ? 9 : 8} fontWeight="900"
+          <rect x={gk.x * SCALE - 14} y={gk.y * SCALE - 14} width={28} height={28}
+            fill="#FFD700" stroke="#000" strokeWidth={isActive('gk') ? 3 : 2}
+            style={{ boxShadow: dragging === 'gk' ? 'none' : '3px 3px 0px #000' }} />
+          <text x={gk.x * SCALE} y={gk.y * SCALE + 1} textAnchor="middle" dominantBaseline="central"
+            fill="#000" fontSize={isActive('gk') ? 12 : 10} fontWeight="900"
             fontFamily="Inter, sans-serif" pointerEvents="none">
             GK
           </text>
@@ -201,13 +202,14 @@ export default function SoccerPitch({
           onPointerEnter={() => setHovered('shot')}
           onPointerLeave={() => setHovered((h) => (h === 'shot' ? null : h))}
         >
-          <rect x={shot.x * SCALE - (isActive('shot') ? 10 : 7)}
-                y={shot.y * SCALE - (isActive('shot') ? 10 : 7)}
-                width={isActive('shot') ? 20 : 14}
-                height={isActive('shot') ? 20 : 14}
-            fill="#3B82F6" stroke="#000" strokeWidth={isActive('shot') ? 2.5 : 1.5} />
-          <text x={shot.x * SCALE} y={shot.y * SCALE + 0.5} textAnchor="middle" dominantBaseline="central"
-            fill="white" fontSize={isActive('shot') ? 14 : 11} fontWeight="900" fontFamily="Inter, sans-serif" pointerEvents="none">
+          <rect x={shot.x * SCALE - (isActive('shot') ? 18 : 14)}
+                y={shot.y * SCALE - (isActive('shot') ? 18 : 14)}
+                width={isActive('shot') ? 36 : 28}
+                height={isActive('shot') ? 36 : 28}
+            fill="#3B82F6" stroke="#000" strokeWidth={isActive('shot') ? 3 : 2.5}
+            style={{ boxShadow: dragging === 'shot' ? 'none' : '4px 4px 0px #000' }} />
+          <text x={shot.x * SCALE} y={shot.y * SCALE + 1} textAnchor="middle" dominantBaseline="central"
+            fill="white" fontSize={isActive('shot') ? 18 : 14} fontWeight="900" fontFamily="Inter, sans-serif" pointerEvents="none">
             ⚽
           </text>
         </g>
