@@ -16,136 +16,109 @@ interface ComparisonChartProps {
   result: XGResponse
 }
 
+/* ─── Blocky chart card ─── */
+function BlockCard({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
+  return (
+    <div className="border-2 border-[#000] bg-[#1A1A1A] p-4" style={{ boxShadow: '4px 4px 0px #000' }}>
+      <h4 className="text-xs font-black text-[#A0A0A0] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+        <span>{icon}</span>
+        {title}
+      </h4>
+      {children}
+    </div>
+  )
+}
+
+/* ─── Blocky progress bar ─── */
+function BlockyBar({ label, value, unit, max, color }: {
+  label: string; value: number; unit: string; max: number; color: string
+}) {
+  const pct = Math.min((value / max) * 100, 100)
+  return (
+    <div>
+      <div className="flex justify-between text-[11px] mb-1.5">
+        <span className="font-bold text-[#A0A0A0] uppercase tracking-wider">{label}</span>
+        <span className="font-black font-mono tabular-nums" style={{ color }}>{value.toFixed(1)}{unit}</span>
+      </div>
+      <div className="h-5 border-2 border-[#000] bg-[#222]" style={{ boxShadow: '2px 2px 0px #000' }}>
+        <div
+          className="h-full border-r-2 border-[#000] transition-all duration-500"
+          style={{ width: `${Math.max(2, pct)}%`, background: color }}
+        />
+      </div>
+      <div className="flex justify-between text-[10px] font-bold text-[#606060] mt-0.5">
+        <span>0{unit}</span>
+        <span>{max}{unit}</span>
+      </div>
+    </div>
+  )
+}
+
+const tooltipStyle = {
+  background: '#222',
+  border: '2px solid #000',
+  borderRadius: 0,
+  fontSize: 12,
+  color: '#F0F0F0',
+  boxShadow: '3px 3px 0px #000',
+}
+
 export default function XGComparisonChart({ result }: ComparisonChartProps) {
-  const data = useMemo(() => {
+  const probabilityData = useMemo(() => {
     const xgPct = +(result.xg * 100).toFixed(1)
     const noGoalPct = +((1 - result.xg) * 100).toFixed(1)
-
     return [
-      {
-        name: 'Goal',
-        probability: xgPct,
-        fill: '#10b981',
-      },
-      {
-        name: 'No Goal',
-        probability: noGoalPct,
-        fill: '#6b7280',
-      },
+      { name: 'GOAL', probability: xgPct, fill: '#22C55E' },
+      { name: 'NO GOAL', probability: noGoalPct, fill: '#606060' },
     ]
   }, [result])
 
-  // Simulated comparison vs average shots
-  const comparisonData = useMemo(
-    () => [
-      {
-        metric: 'xG',
-        'This Shot': +(result.xg * 100).toFixed(1),
-        'League Avg': 9.5,
-      },
-      {
-        metric: 'Conv. Rate',
-        'This Shot': +(result.xg * 100).toFixed(1),
-        'League Avg': 9.5,
-      },
-    ],
-    [result]
-  )
+  const comparisonData = useMemo(() => [
+    { metric: 'xG', 'This Shot': +(result.xg * 100).toFixed(1), 'League Avg': 9.5 },
+    { metric: 'CONV.', 'This Shot': +(result.xg * 100).toFixed(1), 'League Avg': 9.5 },
+  ], [result])
 
   return (
-    <div className="space-y-5">
-      {/* Goal / No Goal probability */}
-      <div className="p-4 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-3">
-          📊 Shot Probability
-        </h4>
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={data} layout="vertical" barSize={28}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(255,255,255,0.05)" />
-            <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: '#a1a1aa' }} unit="%" />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: '#a1a1aa' }} width={80} />
-            <Tooltip
-              contentStyle={{
-                background: '#18181b',
-                border: '1px solid #27272a',
-                borderRadius: 8,
-                fontSize: 12,
-                color: '#f4f4f5',
-              }}
-              formatter={(value: any) => [`${Number(value).toFixed(1)}%`]}
-            />
-            <Bar dataKey="probability" radius={[0, 4, 4, 0]} />
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Shot Probability */}
+      <BlockCard title="SHOT PROBABILITY" icon="📊">
+        <ResponsiveContainer width="100%" height={160}>
+          <BarChart data={probabilityData} layout="vertical" barSize={28}>
+            <CartesianGrid strokeDasharray="4 4" horizontal={false} stroke="rgba(255,255,255,0.05)" />
+            <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: '#606060', fontWeight: 'bold' }} unit="%" />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#A0A0A0', fontWeight: 'bold' }} width={80} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value: any) => [`${Number(value).toFixed(1)}%`]} />
+            <Bar dataKey="probability" radius={[0, 0, 0, 0]} stroke="#000" strokeWidth={2} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </BlockCard>
 
-      {/* Distance & Angle breakdown */}
+      {/* Shot Geometry */}
       {result.distance > 0 && (
-        <div className="p-4 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-          <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-3">
-            📐 Shot Geometry
-          </h4>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center">
-              <div className="text-xs text-zinc-400 mb-1">Distance</div>
-              <div className="relative h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-blue-500 rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min((result.distance / 50) * 100, 100)}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] text-zinc-500 mt-0.5">
-                <span>0m</span>
-                <span className="font-mono font-medium text-blue-400">{result.distance.toFixed(1)}m</span>
-                <span>50m</span>
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-zinc-400 mb-1">Angle</div>
-              <div className="relative h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-purple-500 rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min((result.angle / 90) * 100, 100)}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] text-zinc-500 mt-0.5">
-                <span>0°</span>
-                <span className="font-mono font-medium text-purple-400">{result.angle.toFixed(1)}°</span>
-                <span>90°</span>
-              </div>
-            </div>
+        <BlockCard title="SHOT GEOMETRY" icon="📐">
+          <div className="space-y-5 pt-1">
+            <BlockyBar label="Distance" value={result.distance} unit="m" max={50} color="#3B82F6" />
+            <BlockyBar label="Angle" value={result.angle} unit="°" max={90} color="#FF6B35" />
           </div>
-        </div>
+        </BlockCard>
       )}
 
-      {/* Comparison with league average */}
-      <div className="p-4 bg-white dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-3">
-          ⚡ vs League Average
-        </h4>
-        <ResponsiveContainer width="100%" height={130}>
+      {/* vs League Average */}
+      <BlockCard title="VS LEAGUE AVG" icon="⚡">
+        <ResponsiveContainer width="100%" height={160}>
           <BarChart data={comparisonData} barSize={20} barGap={4}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(255,255,255,0.05)" />
-            <XAxis dataKey="metric" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
-            <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#a1a1aa' }} unit="%" width={35} />
-            <Tooltip
-              contentStyle={{
-                background: '#18181b',
-                border: '1px solid #27272a',
-                borderRadius: 8,
-                fontSize: 12,
-                color: '#f4f4f5',
-              }}
-              formatter={(value: any) => [`${Number(value).toFixed(1)}%`]}
-            />
-            <Bar dataKey="This Shot" fill="#10b981" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="League Avg" fill="#a1a1aa" radius={[3, 3, 0, 0]} />
+            <CartesianGrid strokeDasharray="4 4" horizontal={false} stroke="rgba(255,255,255,0.05)" />
+            <XAxis dataKey="metric" tick={{ fontSize: 10, fill: '#606060', fontWeight: 'bold' }} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#606060', fontWeight: 'bold' }} unit="%" width={30} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value: any) => [`${Number(value).toFixed(1)}%`]} />
+            <Bar dataKey="This Shot" fill="#22C55E" radius={[0, 0, 0, 0]} stroke="#000" strokeWidth={2} />
+            <Bar dataKey="League Avg" fill="#606060" radius={[0, 0, 0, 0]} stroke="#000" strokeWidth={2} />
           </BarChart>
         </ResponsiveContainer>
-        <p className="text-[10px] text-zinc-500 mt-1 text-center">
-          League average conversion rate: ~9.5% (2023-24 Premier League)
+        <p className="text-[10px] font-bold text-[#606060] mt-2 text-center uppercase tracking-wider">
+          League avg: ~9.5% (PL 2023-24)
         </p>
-      </div>
+      </BlockCard>
     </div>
   )
 }

@@ -59,6 +59,52 @@ export const SITUATIONS = ['Open Play', 'Counter Attack', 'Set Piece', 'Through 
 export const PREVIOUS_ACTIONS = ['Pass', 'Dribble', 'Cross', 'Rebound', 'Through Ball'] as const
 export const PLAYER_POSITIONS = ['Forward', 'Midfielder', 'Winger', 'Defender', 'Goalkeeper'] as const
 
+export const MAX_DEFENDERS = 8
+
+export const DEFENDER_FORMATIONS: Record<string, [number, number][]> = {
+  // Tight block near edge of box — all between shot and goal, narrow & compact
+  Compact: [
+    [86, 30], [88, 38], [82, 34], [92, 34],
+  ],
+  // Spread across key defensive areas: high press, wide, channel, deep, box
+  Scattered: [
+    [80, 14], [90, 54], [76, 34], [86, 24], [98, 36],
+  ],
+  // Deep defensive line — all between penalty area and goal line
+  LowBlock: [
+    [96, 26], [98, 34], [96, 42], [102, 28], [102, 40],
+  ],
+  // Pushed high — tight to the attacker, compressing space
+  HighPress: [
+    [78, 22], [76, 34], [78, 46],    // Front press — close to the ball
+    [86, 26], [86, 42], [82, 34],     // Cover line — supporting depth
+  ],
+}
+
+export interface PSxGRequest {
+  shot_end_x: number  // Ball target X in goal (0-7.32m, 0=left post)
+  shot_end_y: number  // Ball target Y in goal (0-2.44m, 0=ground)
+  shot_speed: number  // Shot speed in km/h
+  gk_x: number        // GK position in goal frame X
+  gk_y: number        // GK position in goal frame Y
+  shot_distance: number  // Distance shot was taken from
+}
+
+export interface PSxGResponse {
+  psxg: number
+  zone: string
+  gk_dive_distance: number
+  ball_travel_time: number
+  gk_reach_time: number
+  time_margin: number
+  save_difficulty: string
+  model_used: string
+  shot_speed: number
+  dist_from_center: number
+  success: boolean
+  message: string
+}
+
 export const DEFAULT_SHOT_PARAMS: ShotParams = {
   bodyPart: 'Right Foot',
   shotType: 'Shot',
@@ -86,4 +132,13 @@ export const DEFAULT_SHOT_REQUEST: ShotRequest = {
   ],
   shot_params: DEFAULT_SHOT_PARAMS,
   target_goal: 'right',
+}
+
+export const DEFAULT_PSXG_REQUEST: PSxGRequest = {
+  shot_end_x: 5.50,
+  shot_end_y: 1.94,
+  shot_speed: 85,
+  gk_x: 3.66,
+  gk_y: 1.22,
+  shot_distance: 15,
 }
