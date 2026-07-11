@@ -1,26 +1,6 @@
 @import "tailwindcss";
 
-@theme inline {
-  --color-surface-base: var(--clr-surface-base);
-  --color-surface-card: var(--clr-surface-card);
-  --color-surface-elevated: var(--clr-surface-elevated);
-  --color-border-brutal: var(--clr-border);
-  --color-pitch: var(--clr-accent-green);
-  --color-pitch-bg: var(--clr-pitch-bg);
-  --color-goal: var(--clr-goal);
-  --color-defender: var(--clr-accent-orange);
-  --color-gk: var(--clr-accent-yellow);
-  --color-shot: var(--clr-accent-blue);
-  --color-xg-low: var(--clr-accent-green);
-  --color-xg-mid: var(--clr-accent-yellow);
-  --color-xg-high: var(--clr-accent-red);
-  --color-xg-extreme: var(--clr-accent-red);
-  --color-heat-danger: var(--clr-heat-danger);
-  --color-heat-warn: var(--clr-heat-warn);
-  --color-heat-safe: var(--clr-heat-safe);
-  --color-text-primary: var(--clr-text-primary);
-  --color-text-secondary: var(--clr-text-secondary);
-  --color-text-tertiary: var(--clr-text-tertiary);
+:root {
   --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', monospace;
 }

@@ -202,15 +202,42 @@ export default function GoalFrame({
           <text x={gkSvgX} y={gkSvgY + 52} fill="#e74c3c" fontSize={10} textAnchor="middle" fontWeight="bold" fontFamily="monospace">GK</text>
         </g>
 
-        {/* Ball (draggable) */}
+        {/* Ball (draggable) — realistic soccer ball */}
         <g
           style={{ cursor: dragging === 'ball' ? 'grabbing' : 'grab', touchAction: 'none' }}
           opacity={dragging && dragging !== 'ball' ? 0.5 : 1}
           onPointerDown={handlePointerDown('ball')}
         >
-          <circle cx={ballSvgX} cy={ballSvgY} r={14} fill="#fff" stroke="#333" strokeWidth={2.5} />
-          <circle cx={ballSvgX} cy={ballSvgY} r={5} fill="none" stroke="#333" strokeWidth={1.5} />
-          <text x={ballSvgX} y={ballSvgY + 26} fill="#4CAF50" fontSize={11} textAnchor="middle" fontWeight="bold">BALL</text>
+          <g transform={`translate(${ballSvgX}, ${ballSvgY})`}>
+            {/* Shadow */}
+            <ellipse cx={0} cy={17} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
+
+            {/* Base white ball with sharp outline */}
+            <circle cx={0} cy={0} r={14} fill="#ffffff" stroke="#444" strokeWidth={1.5} />
+
+            {/* Central black pentagon */}
+            <path
+              d="M 0,-4.8 L 4.6,-1.5 L 2.8,3.9 L -2.8,3.9 L -4.6,-1.5 Z"
+              fill="#222" stroke="#111" strokeWidth={0.5}
+            />
+
+            {/* Seam lines radiating from pentagon vertices to the edge */}
+            <line x1={0} y1={-4.8} x2={0} y2={-14} stroke="#999" strokeWidth={0.8} />
+            <line x1={4.6} y1={-1.5} x2={13.8} y2={-4.5} stroke="#999" strokeWidth={0.8} />
+            <line x1={2.8} y1={3.9} x2={8.4} y2={11.7} stroke="#999" strokeWidth={0.8} />
+            <line x1={-2.8} y1={3.9} x2={-8.4} y2={11.7} stroke="#999" strokeWidth={0.8} />
+            <line x1={-4.6} y1={-1.5} x2={-13.8} y2={-4.5} stroke="#999" strokeWidth={0.8} />
+
+            {/* Small edge pentagons (dimples at seam junctions) */}
+            <path d="M 0,-12.2 L 1.2,-11.2 L 0.8,-10 L -0.8,-10 L -1.2,-11.2 Z" fill="#333" opacity={0.4} />
+            <path d="M 11.8,-4 L 10.8,-2.8 L 9.5,-3.2 L 9.5,-4.8 L 10.8,-5.2 Z" fill="#333" opacity={0.4} />
+            <path d="M 7.2,10 L 6,9 L 5.5,7.8 L 6.5,6.8 L 7.8,7.2 Z" fill="#333" opacity={0.4} />
+            <path d="M -7.2,10 L -6,9 L -5.5,7.8 L -6.5,6.8 L -7.8,7.2 Z" fill="#333" opacity={0.4} />
+            <path d="M -11.8,-4 L -10.8,-2.8 L -9.5,-3.2 L -9.5,-4.8 L -10.8,-5.2 Z" fill="#333" opacity={0.4} />
+
+            {/* Specular highlight for 3D depth */}
+            <ellipse cx={-4} cy={-5} rx={5} ry={3} fill="rgba(255,255,255,0.5)" transform="rotate(-30, -4, -5)" />
+          </g>
         </g>
       </svg>
 

@@ -274,8 +274,8 @@ export default function SoccerPitch({
         style={{
           maxWidth: '100%', height: 'auto',
           cursor: dragging ? 'grabbing' : 'default',
-          border: '3px solid #000',
-          boxShadow: '6px 6px 0px #000',
+          border: '3px solid var(--clr-border)',
+          boxShadow: '6px 6px 0px var(--clr-border)',
         }}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -298,7 +298,7 @@ export default function SoccerPitch({
         {/* ── Dimension label ── */}
         <text x={pw / 2} y={SCALE + 14}
           textAnchor="middle"
-          fill="rgba(255,255,255,0.25)" fontSize={10} fontWeight="bold" fontFamily="monospace"
+          fill="var(--clr-text-tertiary)" fontSize={10} fontWeight="bold" fontFamily="monospace"
           pointerEvents="none">
           105m × 68m
         </text>
@@ -396,11 +396,10 @@ export default function SoccerPitch({
         </g>
 
         {/* ── Angle value badge near shot ── */}
-        <g pointerEvents="none">
-          <rect x={shot.x * SCALE + 10} y={shot.y * SCALE - 22} width={30} height={13} rx={3}
-            fill="#000" stroke="#FF0000" strokeWidth={0.5} />
+        <g pointerEvents="none">            <rect x={shot.x * SCALE + 10} y={shot.y * SCALE - 22} width={30} height={13} rx={3}
+            fill="var(--clr-surface-elevated)" stroke="var(--clr-accent-red)" strokeWidth={0.5} />
           <text x={shot.x * SCALE + 25} y={shot.y * SCALE - 13}
-            fill="#FF0000" fontSize={7} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
+            fill="var(--clr-accent-red)" fontSize={7} textAnchor="middle" fontWeight="bold" fontFamily="monospace">
             {trueAngle.toFixed(1)}°
           </text>
         </g>
@@ -413,7 +412,7 @@ export default function SoccerPitch({
           return (
             <g key={`highlight-${d.index}`} pointerEvents="none">
               <circle cx={dx} cy={dy} r={8} fill={bgClr} stroke={strokeClr} strokeWidth={2} opacity={0.9} />
-              <rect x={dx - 14} y={dy - 20} width={28} height={14} rx={3} fill="#000" stroke={strokeClr} strokeWidth={0.5} />
+              <rect x={dx - 14} y={dy - 20} width={28} height={14} rx={3} fill="var(--clr-surface-elevated)" stroke={strokeClr} strokeWidth={0.5} />
               <text x={dx} y={dy - 10} fill={strokeClr} fontSize={8} fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                 {d.blockingProbability.toFixed(0)}%
               </text>
@@ -424,14 +423,14 @@ export default function SoccerPitch({
         {/* ── Blocking % legend ── */}
         {defendersOnLine.length > 0 && (
           <g pointerEvents="none">
-            <rect x={8} y={8} width={130} height={44} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
-            <text x={14} y={20} fill="#FF6B35" fontSize={8} fontWeight="bold" fontFamily="monospace">
+            <rect x={8} y={8} width={130} height={44} rx={3} fill="var(--clr-surface-elevated)" stroke="var(--clr-border)" strokeWidth={1} />
+            <text x={14} y={20} fill="var(--clr-accent-orange)" fontSize={8} fontWeight="bold" fontFamily="monospace">
               🛡️ Blocking %
             </text>
-            <text x={14} y={32} fill="#A0A0A0" fontSize={7} fontFamily="Inter, sans-serif">
+            <text x={14} y={32} fill="var(--clr-text-secondary)" fontSize={7} fontFamily="Inter, sans-serif">
               Likelihood to block the shot
             </text>
-            <text x={14} y={42} fill="#606060" fontSize={6} fontFamily="Inter, sans-serif">
+            <text x={14} y={42} fill="var(--clr-text-tertiary)" fontSize={6} fontFamily="Inter, sans-serif">
               Based on distance &amp; position
             </text>
           </g>
@@ -500,11 +499,11 @@ export default function SoccerPitch({
 
         {/* ── Coords badge ── */}
         <g pointerEvents="none">
-          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
-          <text x={14} y={ph - 32} fill="#FFF" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
+          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="var(--clr-border)" stroke="var(--clr-border)" strokeWidth={1} />
+          <text x={14} y={ph - 32} fill="var(--clr-text-primary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
             ({shot.x.toFixed(0)},{shot.y.toFixed(0)}) {shotDistance.toFixed(1)}m
           </text>
-          <text x={14} y={ph - 18} fill="#FF0000" fontSize={9} fontFamily="monospace" fontWeight="bold">
+          <text x={14} y={ph - 18} fill="var(--clr-accent-red)" fontSize={9} fontFamily="monospace" fontWeight="bold">
             {trueAngle.toFixed(1)}° | GK {gkDistance.toFixed(1)}m
           </text>
         </g>
@@ -512,17 +511,17 @@ export default function SoccerPitch({
         {/* ── xG Grid legend ── */}
         {showXgGrid && (
           <g pointerEvents="none">
-            <rect x={pw - 136} y={8} width={130} height={60} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
-            <text x={pw - 132} y={22} fill="#FF9800" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <rect x={pw - 136} y={8} width={130} height={60} rx={3} fill="var(--clr-surface-elevated)" stroke="var(--clr-border)" strokeWidth={1} />
+            <text x={pw - 132} y={22} fill="var(--clr-accent-orange)" fontSize={9} fontWeight="bold" fontFamily="monospace">
               📊 xG Grid ON
             </text>
-            <text x={pw - 132} y={34} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={34} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
               🟢 15%+ | 🟡 4-15% | 🔴 &lt;4%
             </text>
-            <text x={pw - 132} y={48} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={48} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
               (historical averages)
             </text>
-            <text x={pw - 132} y={60} fill="#606060" fontSize={7} fontFamily="Inter, sans-serif">
+            <text x={pw - 132} y={60} fill="var(--clr-text-tertiary)" fontSize={7} fontFamily="Inter, sans-serif">
               Toggle in toolbar
             </text>
           </g>
@@ -531,14 +530,14 @@ export default function SoccerPitch({
         {/* ── Voronoi legend ── */}
         {showVoronoi && (
           <g pointerEvents="none">
-            <rect x={pw - 140} y={8} width={132} height={52} rx={3} fill="#000" stroke="#333" strokeWidth={1} />
-            <text x={pw - 136} y={22} fill="#00BCD4" fontSize={9} fontWeight="bold" fontFamily="monospace">
+            <rect x={pw - 140} y={8} width={132} height={52} rx={3} fill="var(--clr-surface-elevated)" stroke="var(--clr-border)" strokeWidth={1} />
+            <text x={pw - 136} y={22} fill="var(--clr-accent-cyan)" fontSize={9} fontWeight="bold" fontFamily="monospace">
               🔷 Voronoi ON
             </text>
-            <text x={pw - 136} y={34} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 136} y={34} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
               Zones show space control
             </text>
-            <text x={pw - 136} y={48} fill="#A0A0A0" fontSize={8} fontFamily="Inter, sans-serif">
+            <text x={pw - 136} y={48} fill="var(--clr-text-secondary)" fontSize={8} fontFamily="Inter, sans-serif">
               Toggle in pitch toolbar
             </text>
           </g>
@@ -547,7 +546,7 @@ export default function SoccerPitch({
         {/* ── Hint ── */}
         {!dragging && (
           <text x={pw / 2} y={ph - 12} textAnchor="middle"
-            fill="rgba(255,255,255,0.20)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold" pointerEvents="none">
+            fill="var(--clr-text-tertiary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold" pointerEvents="none" opacity={0.4}>
             DRAG ⚽ GK D1-D4 ON THE PITCH
           </text>
         )}
