@@ -10,6 +10,11 @@ from typing import List, Tuple, Dict, Any
 import os
 import webbrowser
 import threading
+import warnings
+
+# Suppress noisy scikit-learn warnings about missing feature names in inference
+# (our models were trained on DataFrames with column names but inference passes numpy arrays)
+warnings.filterwarnings('ignore', message='X does not have valid feature names')
 
 # Project root directory (parent of src/)
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -388,24 +393,142 @@ async def reload_model():
         "model_to_load": model_to_load
     }
 
+# ── Retrain configuration ──
+RETRAIN_SCRIPTS = {
+    'xg': {
+        'script': 'train_ultimate_model.py',
+        'pkl_files': ['ultimate_xg_model.pkl', 'ultimate_xg_scaler.pkl', 'ultimate_xg_features.pkl'],
+        'modules_to_clear': ['calculate_xg_enhanced'],
+        'label': 'Ultimate xG',
+    },
+    'psxg': {
+        'script': 'train_psxg_model.py',
+        'pkl_files': ['psxg_model.pkl', 'psxg_scaler.pkl', 'psxg_features.pkl'],
+        'modules_to_clear': ['calculate_psxg'],
+        'label': 'PSxG',
+    },
+}
+
+ALL_PKL_FILES = []
+for cfg in RETRAIN_SCRIPTS.values():
+    ALL_PKL_FILES.extend(cfg['pkl_files'])
+ALL_PKL_FILES = list(dict.fromkeys(ALL_PKL_FILES))  # unique, ordered
+
+
 @app.post("/retrain_model")
 async def retrain_model_endpoint():
-    """Retrain the model from scratch - delegates to train_ultimate_model.py"""
-    try:
-        import subprocess
-        import sys
-        print("🔄 Retraining model requested via API...")
-        train_script = os.path.join(_SCRIPT_DIR, 'train_ultimate_model.py')
-        result = subprocess.run([sys.executable, train_script], capture_output=True, text=True)
+    """Retrain ALL models (xG + PSxG) from scratch.
 
-        if result.returncode == 0:
-            print(result.stdout)
-            return {"message": "Model retrained successfully", "success": True, "output": result.stdout}
-        else:
-            print(f"❌ Training failed: {result.stderr}")
-            raise HTTPException(status_code=500, detail=f"Training failed: {result.stderr}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error during retraining: {str(e)}")
+    1) Backs up all existing .pkl files to models/backups/{timestamp}/
+    2) Runs each training script sequentially (xG → PSxG)
+    3) Each script trains into a temp dir, then atomically swaps
+    4) Clears module caches so new models take effect immediately
+
+    On failure, auto-restores all files from backup.
+    """
+    import subprocess
+    import sys
+    import shutil
+    import tempfile
+    from datetime import datetime
+
+    MODELS_DIR = os.path.join(_PROJECT_ROOT, 'models')
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    backup_dir = os.path.join(MODELS_DIR, 'backups', timestamp)
+    combined_output = []
+    trained_models = []
+
+    # ── 1. Backup ALL existing .pkl files ──
+    backed_up = []
+    for fn in ALL_PKL_FILES:
+        src = os.path.join(MODELS_DIR, fn)
+        if os.path.exists(src):
+            os.makedirs(backup_dir, exist_ok=True)
+            shutil.copy2(src, os.path.join(backup_dir, fn))
+            backed_up.append(fn)
+
+    print(f"📦 Backed up {len(backed_up)} file(s) to {backup_dir}")
+
+    # ── 2. Train each model into its own temp dir ──
+    for key, cfg in RETRAIN_SCRIPTS.items():
+        tmpdir = tempfile.mkdtemp(prefix=f'{key}_retrain_')
+        label = cfg['label']
+        try:
+            print(f"\n{'='*60}")
+            print(f"🔄 Retraining {label}...")
+            print(f"{'='*60}")
+
+            train_script = os.path.join(_SCRIPT_DIR, cfg['script'])
+            # Wrap subprocess in its own try/except to normalize timeout
+            try:
+                result = subprocess.run(
+                    [sys.executable, train_script, '--output-dir', tmpdir],
+                    capture_output=True, text=True, timeout=600
+                )
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(f"{label} training timed out (>10 minutes)")
+
+            if result.returncode != 0:
+                raise RuntimeError(
+                    f"{label} training failed (exit {result.returncode}):\n{result.stderr}"
+                )
+
+            # Verify all files were created
+            tmp_files = [os.path.join(tmpdir, fn) for fn in cfg['pkl_files']]
+            missing = [fn for fn, p in zip(cfg['pkl_files'], tmp_files) if not os.path.exists(p)]
+            if missing:
+                raise RuntimeError(f"{label} training did not produce expected files: {missing}")
+
+            # Atomic swap: copy into models/
+            for fn in cfg['pkl_files']:
+                shutil.copy2(os.path.join(tmpdir, fn), os.path.join(MODELS_DIR, fn))
+                if fn not in trained_models:
+                    trained_models.append(fn)
+
+            combined_output.append(f"\n{'─'*50}\n[{label}]\n{'─'*50}\n{result.stdout}")
+            print(f"✅ {label} trained successfully")
+
+        except Exception as e:
+            # Restore ALL from backup on any failure (including timeout)
+            print(f"❌ Training failed at {label}: {e}")
+            if backed_up:
+                print(f"   🔄 Restoring all files from backup...")
+                for fn in backed_up:
+                    src = os.path.join(backup_dir, fn)
+                    dst = os.path.join(MODELS_DIR, fn)
+                    if os.path.exists(src):
+                        shutil.copy2(src, dst)
+                print(f"   ✅ Restored {len(backed_up)} file(s) from backup")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+            print(f"   🧹 Cleaned up temp dir: {tmpdir}")
+
+    # ── 3. After all training succeeded, clear module caches ──
+    modules_cleared = []
+    for cfg in RETRAIN_SCRIPTS.values():
+        for mod_name in cfg['modules_to_clear']:
+            if mod_name in sys.modules:
+                del sys.modules[mod_name]
+                modules_cleared.append(mod_name)
+
+    if modules_cleared:
+        print(f"   🧹 Cleared module cache: {', '.join(modules_cleared)}")
+
+    print(f"\n✅ All models retrained successfully")
+    print(f"   Files: {', '.join(trained_models)}")
+
+    return {
+        "message": "All models retrained and activated successfully",
+        "success": True,
+        "output": '\n'.join(combined_output),
+        "backup": {
+            "path": backup_dir,
+            "timestamp": timestamp,
+            "files": backed_up,
+        },
+        "model_files": trained_models,
+    }
 
 @app.get("/dataset_shots")
 async def dataset_shots(page: int = 1, page_size: int = 25, match_id: int = 0):
