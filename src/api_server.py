@@ -394,6 +394,13 @@ async def reload_model():
     }
 
 # ── Retrain configuration ──
+RETRAIN_PASSWORD = os.environ.get('RETRAIN_PASSWORD', 'retrain123')
+
+
+class RetrainRequest(BaseModel):
+    password: str = ''
+
+
 RETRAIN_SCRIPTS = {
     'xg': {
         'script': 'train_ultimate_model.py',
@@ -416,7 +423,7 @@ ALL_PKL_FILES = list(dict.fromkeys(ALL_PKL_FILES))  # unique, ordered
 
 
 @app.post("/retrain_model")
-async def retrain_model_endpoint():
+async def retrain_model_endpoint(request: RetrainRequest):
     """Retrain ALL models (xG + PSxG) from scratch.
 
     1) Backs up all existing .pkl files to models/backups/{timestamp}/
@@ -437,6 +444,10 @@ async def retrain_model_endpoint():
     backup_dir = os.path.join(MODELS_DIR, 'backups', timestamp)
     combined_output = []
     trained_models = []
+
+    # ── 0. Verify password ──
+    if request.password != RETRAIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid retrain password")
 
     # ── 1. Backup ALL existing .pkl files ──
     backed_up = []
