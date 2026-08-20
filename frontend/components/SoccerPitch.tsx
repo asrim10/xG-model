@@ -423,14 +423,14 @@ export default function SoccerPitch({
         {/* ── Blocking % legend ── */}
         {defendersOnLine.length > 0 && (
           <g pointerEvents="none">
-            <rect x={8} y={8} width={130} height={44} rx={3} fill="var(--clr-surface-elevated)" stroke="var(--clr-border)" strokeWidth={1} />
-            <text x={14} y={20} fill="var(--clr-accent-orange)" fontSize={8} fontWeight="bold" fontFamily="monospace">
+            <rect x={8} y={8} width={130} height={44} rx={3} fill="rgba(0,0,0,0.75)" stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
+            <text x={14} y={20} fill="#FF9800" fontSize={8} fontWeight="bold" fontFamily="monospace">
               🛡️ Blocking %
             </text>
-            <text x={14} y={32} fill="var(--clr-text-secondary)" fontSize={7} fontFamily="Inter, sans-serif">
+            <text x={14} y={32} fill="#CCCCCC" fontSize={7} fontFamily="Inter, sans-serif">
               Likelihood to block the shot
             </text>
-            <text x={14} y={42} fill="var(--clr-text-tertiary)" fontSize={6} fontFamily="Inter, sans-serif">
+            <text x={14} y={42} fill="#999999" fontSize={6} fontFamily="Inter, sans-serif">
               Based on distance &amp; position
             </text>
           </g>
@@ -499,11 +499,11 @@ export default function SoccerPitch({
 
         {/* ── Coords badge ── */}
         <g pointerEvents="none">
-          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="var(--clr-border)" stroke="var(--clr-border)" strokeWidth={1} />
-          <text x={14} y={ph - 32} fill="var(--clr-text-primary)" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
+          <rect x={8} y={ph - 46} width={140} height={38} rx={3} fill="rgba(0,0,0,0.75)" stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
+          <text x={14} y={ph - 32} fill="#FFFFFF" fontSize={9} fontFamily="Inter, sans-serif" fontWeight="bold">
             ({shot.x.toFixed(0)},{shot.y.toFixed(0)}) {shotDistance.toFixed(1)}m
           </text>
-          <text x={14} y={ph - 18} fill="var(--clr-accent-red)" fontSize={9} fontFamily="monospace" fontWeight="bold">
+          <text x={14} y={ph - 18} fill="#FF6B6B" fontSize={9} fontFamily="monospace" fontWeight="bold">
             {trueAngle.toFixed(1)}° | GK {gkDistance.toFixed(1)}m
           </text>
         </g>
