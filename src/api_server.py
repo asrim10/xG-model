@@ -10,6 +10,22 @@ from typing import List, Tuple, Dict, Any
 import os
 import webbrowser
 import threading
+import warnings
+
+# Suppress noisy scikit-learn warnings about missing feature names in inference
+# (our models were trained on DataFrames with column names but inference passes numpy arrays)
+warnings.filterwarnings('ignore', message='X does not have valid feature names')
+
+# Project root directory (parent of src/)
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Change working directory to project root so all relative paths
+# (e.g. 'models/ultimate_xg_model.pkl', 'config/shot_parameter_modifiers.json')
+# resolve correctly regardless of where the server was launched from.
+os.chdir(_PROJECT_ROOT)
+
+# Path to the src/ directory (for referencing sibling training scripts)
+_SCRIPT_DIR = os.path.join(_PROJECT_ROOT, 'src')
 
 app = FastAPI(title="xG Calculator API", version="1.0.0")
 
@@ -81,7 +97,7 @@ class ZonePSxGRequest(BaseModel):
 
 def check_psxg_model():
     """Check if PSxG model files are available"""
-    required_files = ['psxg_model.pkl', 'psxg_scaler.pkl', 'psxg_features.pkl']
+    required_files = ['models/psxg_model.pkl', 'models/psxg_scaler.pkl', 'models/psxg_features.pkl']
     all_exist = all(os.path.exists(f) for f in required_files)
     if all_exist:
         print("[OK] Found PSxG model files")
@@ -93,9 +109,9 @@ def check_psxg_model():
 def check_model_files():
     """Check which model files are available"""
     models_priority = [
-        ('ultimate_xg_model.pkl', 'ultimate_xg_scaler.pkl', 'ultimate_xg_features.pkl', 'ultimate'),
-        ('gk_aware_model.pkl', 'gk_aware_scaler.pkl', 'gk_aware_features.pkl', 'gk_aware'),
-        ('defender_aware_model.pkl', 'defender_aware_scaler.pkl', 'defender_aware_features.pkl', 'defender_aware'),
+        ('models/ultimate_xg_model.pkl', 'models/ultimate_xg_scaler.pkl', 'models/ultimate_xg_features.pkl', 'ultimate'),
+        ('models/gk_aware_model.pkl', 'models/gk_aware_scaler.pkl', 'models/gk_aware_features.pkl', 'gk_aware'),
+        ('models/defender_aware_model.pkl', 'models/defender_aware_scaler.pkl', 'models/defender_aware_features.pkl', 'defender_aware'),
     ]
 
     for model_file, scaler_file, features_file, name in models_priority:
@@ -103,16 +119,10 @@ def check_model_files():
             print(f"[OK] Found {name} model files")
             return True, name
 
-    print("[⚠️] No model files found, will attempt to train ultimate model...")
-    import subprocess
-    import sys
-    result = subprocess.run([sys.executable, 'train_ultimate_model.py'], capture_output=True, text=True)
-    print(result.stdout)
-    if result.returncode == 0:
-        return check_model_files()  # Recursively check for newly trained model
-    else:
-        print(f"❌ Training failed: {result.stderr}")
-        return False, "training_failed"
+    print("[⚠️] No model files found in models/")
+    print("   🔧 Run 'python src/train_ultimate_model.py' to train the model first.")
+    print("   💡 Or deploy an existing model by placing .pkl files in the models/ directory.")
+    return False, "not_trained"
 
 # All model training logic removed - use train_ultimate_model.py for training
 
@@ -315,20 +325,20 @@ async def model_info():
 
     models = {
         'gk_aware': {
-            'file': 'gk_aware_model.pkl',
-            'exists': os.path.exists('gk_aware_model.pkl'),
+            'file': 'models/gk_aware_model.pkl',
+            'exists': os.path.exists('models/gk_aware_model.pkl'),
             'priority': 1,
             'description': 'GK-aware model with augmented training (BEST)'
         },
         'defender_aware': {
-            'file': 'defender_aware_model.pkl',
-            'exists': os.path.exists('defender_aware_model.pkl'),
+            'file': 'models/defender_aware_model.pkl',
+            'exists': os.path.exists('models/defender_aware_model.pkl'),
             'priority': 2,
             'description': 'Defender-aware model with individual positions'
         },
         'hybrid': {
-            'file': 'hybrid_xgboost_model.pkl',
-            'exists': os.path.exists('hybrid_xgboost_model.pkl'),
+            'file': 'models/hybrid_xgboost_model.pkl',
+            'exists': os.path.exists('models/hybrid_xgboost_model.pkl'),
             'priority': 3,
             'description': 'Hybrid XGBoost model'
         }
@@ -344,11 +354,11 @@ async def model_info():
 
     # Determine which model is currently in use
     active_model = "unknown"
-    if os.path.exists('gk_aware_model.pkl'):
+    if os.path.exists('models/gk_aware_model.pkl'):
         active_model = "gk_aware"
-    elif os.path.exists('defender_aware_model.pkl'):
+    elif os.path.exists('models/defender_aware_model.pkl'):
         active_model = "defender_aware"
-    elif os.path.exists('hybrid_xgboost_model.pkl'):
+    elif os.path.exists('models/hybrid_xgboost_model.pkl'):
         active_model = "hybrid"
 
     return {
@@ -370,9 +380,9 @@ async def reload_model():
     # Check what model will be loaded
     import os
     model_to_load = "unknown"
-    if os.path.exists('gk_aware_model.pkl'):
+    if os.path.exists('models/gk_aware_model.pkl'):
         model_to_load = "gk_aware"
-    elif os.path.exists('defender_aware_model.pkl'):
+    elif os.path.exists('models/defender_aware_model.pkl'):
         model_to_load = "defender_aware"
     else:
         model_to_load = "fallback"
@@ -383,23 +393,153 @@ async def reload_model():
         "model_to_load": model_to_load
     }
 
-@app.post("/retrain_model")
-async def retrain_model_endpoint():
-    """Retrain the model from scratch - delegates to train_ultimate_model.py"""
-    try:
-        import subprocess
-        import sys
-        print("🔄 Retraining model requested via API...")
-        result = subprocess.run([sys.executable, 'train_ultimate_model.py'], capture_output=True, text=True)
+# ── Retrain configuration ──
+RETRAIN_PASSWORD = os.environ.get('RETRAIN_PASSWORD', 'retrain123')
 
-        if result.returncode == 0:
-            print(result.stdout)
-            return {"message": "Model retrained successfully", "success": True, "output": result.stdout}
-        else:
-            print(f"❌ Training failed: {result.stderr}")
-            raise HTTPException(status_code=500, detail=f"Training failed: {result.stderr}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error during retraining: {str(e)}")
+
+class RetrainRequest(BaseModel):
+    password: str = ''
+
+
+RETRAIN_SCRIPTS = {
+    'xg': {
+        'script': 'train_ultimate_model.py',
+        'pkl_files': ['ultimate_xg_model.pkl', 'ultimate_xg_scaler.pkl', 'ultimate_xg_features.pkl'],
+        'modules_to_clear': ['calculate_xg_enhanced'],
+        'label': 'Ultimate xG',
+    },
+    'psxg': {
+        'script': 'train_psxg_model.py',
+        'pkl_files': ['psxg_model.pkl', 'psxg_scaler.pkl', 'psxg_features.pkl'],
+        'modules_to_clear': ['calculate_psxg'],
+        'label': 'PSxG',
+    },
+}
+
+ALL_PKL_FILES = []
+for cfg in RETRAIN_SCRIPTS.values():
+    ALL_PKL_FILES.extend(cfg['pkl_files'])
+ALL_PKL_FILES = list(dict.fromkeys(ALL_PKL_FILES))  # unique, ordered
+
+
+@app.post("/retrain_model")
+async def retrain_model_endpoint(request: RetrainRequest):
+    """Retrain ALL models (xG + PSxG) from scratch.
+
+    1) Backs up all existing .pkl files to models/backups/{timestamp}/
+    2) Runs each training script sequentially (xG → PSxG)
+    3) Each script trains into a temp dir, then atomically swaps
+    4) Clears module caches so new models take effect immediately
+
+    On failure, auto-restores all files from backup.
+    """
+    import subprocess
+    import sys
+    import shutil
+    import tempfile
+    from datetime import datetime
+
+    MODELS_DIR = os.path.join(_PROJECT_ROOT, 'models')
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    backup_dir = os.path.join(MODELS_DIR, 'backups', timestamp)
+    combined_output = []
+    trained_models = []
+
+    # ── 0. Verify password ──
+    if request.password != RETRAIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid retrain password")
+
+    # ── 1. Backup ALL existing .pkl files ──
+    backed_up = []
+    for fn in ALL_PKL_FILES:
+        src = os.path.join(MODELS_DIR, fn)
+        if os.path.exists(src):
+            os.makedirs(backup_dir, exist_ok=True)
+            shutil.copy2(src, os.path.join(backup_dir, fn))
+            backed_up.append(fn)
+
+    print(f"📦 Backed up {len(backed_up)} file(s) to {backup_dir}")
+
+    # ── 2. Train each model into its own temp dir ──
+    for key, cfg in RETRAIN_SCRIPTS.items():
+        tmpdir = tempfile.mkdtemp(prefix=f'{key}_retrain_')
+        label = cfg['label']
+        try:
+            print(f"\n{'='*60}")
+            print(f"🔄 Retraining {label}...")
+            print(f"{'='*60}")
+
+            train_script = os.path.join(_SCRIPT_DIR, cfg['script'])
+            # Wrap subprocess in its own try/except to normalize timeout
+            try:
+                result = subprocess.run(
+                    [sys.executable, train_script, '--output-dir', tmpdir],
+                    capture_output=True, text=True, timeout=600
+                )
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(f"{label} training timed out (>10 minutes)")
+
+            if result.returncode != 0:
+                raise RuntimeError(
+                    f"{label} training failed (exit {result.returncode}):\n{result.stderr}"
+                )
+
+            # Verify all files were created
+            tmp_files = [os.path.join(tmpdir, fn) for fn in cfg['pkl_files']]
+            missing = [fn for fn, p in zip(cfg['pkl_files'], tmp_files) if not os.path.exists(p)]
+            if missing:
+                raise RuntimeError(f"{label} training did not produce expected files: {missing}")
+
+            # Atomic swap: copy into models/
+            for fn in cfg['pkl_files']:
+                shutil.copy2(os.path.join(tmpdir, fn), os.path.join(MODELS_DIR, fn))
+                if fn not in trained_models:
+                    trained_models.append(fn)
+
+            combined_output.append(f"\n{'─'*50}\n[{label}]\n{'─'*50}\n{result.stdout}")
+            print(f"✅ {label} trained successfully")
+
+        except Exception as e:
+            # Restore ALL from backup on any failure (including timeout)
+            print(f"❌ Training failed at {label}: {e}")
+            if backed_up:
+                print(f"   🔄 Restoring all files from backup...")
+                for fn in backed_up:
+                    src = os.path.join(backup_dir, fn)
+                    dst = os.path.join(MODELS_DIR, fn)
+                    if os.path.exists(src):
+                        shutil.copy2(src, dst)
+                print(f"   ✅ Restored {len(backed_up)} file(s) from backup")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+            print(f"   🧹 Cleaned up temp dir: {tmpdir}")
+
+    # ── 3. After all training succeeded, clear module caches ──
+    modules_cleared = []
+    for cfg in RETRAIN_SCRIPTS.values():
+        for mod_name in cfg['modules_to_clear']:
+            if mod_name in sys.modules:
+                del sys.modules[mod_name]
+                modules_cleared.append(mod_name)
+
+    if modules_cleared:
+        print(f"   🧹 Cleared module cache: {', '.join(modules_cleared)}")
+
+    print(f"\n✅ All models retrained successfully")
+    print(f"   Files: {', '.join(trained_models)}")
+
+    return {
+        "message": "All models retrained and activated successfully",
+        "success": True,
+        "output": '\n'.join(combined_output),
+        "backup": {
+            "path": backup_dir,
+            "timestamp": timestamp,
+            "files": backed_up,
+        },
+        "model_files": trained_models,
+    }
 
 @app.get("/dataset_shots")
 async def dataset_shots(page: int = 1, page_size: int = 25, match_id: int = 0):
@@ -411,8 +551,8 @@ async def dataset_shots(page: int = 1, page_size: int = 25, match_id: int = 0):
     import numpy as np
     import os
     import traceback
-    csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            'premier_league_xg_dataset_large_new.csv')
+    csv_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            'data', 'premier_league_xg_dataset_large_new.csv')
     if not os.path.exists(csv_path):
         raise HTTPException(status_code=404,
                             detail="Dataset CSV not found. Run gzip -d premier_league_xg_dataset_large_new.csv.gz first.")

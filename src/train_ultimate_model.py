@@ -56,14 +56,22 @@ def get_output_dir():
     return chosen
 
 
-def maybe_update_app_copy(out_dir):
+def maybe_update_app_copy(out_dir, skip_prompt=False):
     """If the pkls were saved outside the app folder, offer to copy them in
-    so the running server picks up the retrained model immediately."""
+    so the running server picks up the retrained model immediately.
+
+    When skip_prompt=True (e.g. run with --output-dir), always skip — no TTY.
+    """
     if os.path.abspath(out_dir) == os.path.abspath(APP_DIR):
         return  # already saved into the app folder
+
+    if skip_prompt:
+        print('[info] --output-dir provided; skipping app-copy prompt.')
+        return
+
     try:
         ans = input(f'\nAlso update the app copy in "{APP_DIR}"? [y/N]: ').strip().lower()
-    except EOFError:
+    except (EOFError, KeyboardInterrupt):
         ans = 'n'
     if ans in ('y', 'yes'):
         for fn in PKL_FILES:
@@ -78,13 +86,17 @@ def maybe_update_app_copy(out_dir):
 # Pick the save folder up front so any dialog appears before the long train.
 OUTPUT_DIR = get_output_dir()
 
+# When --output-dir was provided on the command line, skip the interactive
+# "update app copy?" prompt — the caller (e.g. the API server) handles copying.
+_SKIP_PROMPT = any(a.startswith('--output-dir') or a.startswith('-o') for a in sys.argv[1:])
+
 print("=" * 70)
 print("TRAINING ULTIMATE XG MODEL WITH ALL FEATURES")
 print("=" * 70)
 
 # Load dataset
 print("\nLoading 500k shots dataset...")
-df = pd.read_csv(os.path.join(APP_DIR, 'premier_league_xg_dataset_large_new.csv'))
+df = pd.read_csv(os.path.join(os.path.dirname(APP_DIR), 'data', 'premier_league_xg_dataset_large_new.csv'))
 print(f"[OK] Loaded {len(df):,} shots")
 
 # Handle goal_scored
@@ -207,9 +219,12 @@ df['defenders_blocking'] = sum(df[f'def{i}_blocking'] for i in range(1, 9) if f'
 # Defensive depth & compactness
 defender_distances = [df[f'def{i}_distance'] for i in range(1, 9) if f'def{i}_distance' in df.columns]
 if defender_distances:
-    df['closest_defender_dist'] = pd.concat(defender_distances, axis=1).min(axis=1)
-    df['avg_closest_3_defenders'] = pd.concat(defender_distances, axis=1).apply(lambda x: x.nsmallest(3).mean(), axis=1)
-    df['defensive_compactness'] = pd.concat(defender_distances, axis=1).std(axis=1).fillna(0)
+    dist_matrix = pd.concat(defender_distances, axis=1)
+    df['closest_defender_dist'] = dist_matrix.min(axis=1)
+    # Use numpy sort instead of pandas nsmallest (compatibility with Python 3.14)
+    sorted_vals = np.sort(dist_matrix.values, axis=1)
+    df['avg_closest_3_defenders'] = np.nanmean(sorted_vals[:, :3], axis=1)
+    df['defensive_compactness'] = dist_matrix.std(axis=1).fillna(0)
     df['second_line_defenders'] = sum(
         ((df[f'def{i}_distance'] > 5) & (df[f'def{i}_distance'] < 10)).astype(int)
         for i in range(1, 9) if f'def{i}_distance' in df.columns
@@ -451,7 +466,7 @@ print(f"   • ultimate_xg_model.pkl")
 print(f"   • ultimate_xg_scaler.pkl")
 print(f"   • ultimate_xg_features.pkl")
 print(f'   saved in: {OUTPUT_DIR}')
-maybe_update_app_copy(OUTPUT_DIR)
+maybe_update_app_copy(OUTPUT_DIR, skip_prompt=_SKIP_PROMPT)
 
 print("\n[STAR] ULTIMATE Model Improvements:")
 print("   [OK] Shot power & placement (quality scoring)")

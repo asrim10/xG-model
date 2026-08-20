@@ -14,7 +14,7 @@ env/
 
 
 # Large dataset (112MB — too big for git)
-premier_league_xg_dataset_large_new.csv
+data/premier_league_xg_dataset_large_new.csv
 
 # Next.js / Node
 frontend/.next/

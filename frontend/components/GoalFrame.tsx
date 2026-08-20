@@ -78,6 +78,20 @@ export default function GoalFrame({
   const gkSvgX = toSvgX(gkX)
   const gkSvgY = toSvgY(gkY)
 
+  // Speed arrow on trajectory
+  const GOAL_CENTER_X = 366
+  const GOAL_CENTER_Y = 122
+  const arrowMidX = (ballSvgX + GOAL_CENTER_X) / 2
+  const arrowMidY = (ballSvgY + GOAL_CENTER_Y) / 2
+  const arrowAngle = Math.atan2(GOAL_CENTER_Y - ballSvgY, GOAL_CENTER_X - ballSvgX) * (180 / Math.PI)
+  const speedScale = Math.max(0.35, Math.min(1.5, 0.35 + (shotSpeed - 40) / 90))
+  const trailWidth = Math.max(1.5, Math.min(4, 1.5 + (shotSpeed - 40) / 40))
+  const arrowHeadSize = 9 * speedScale
+  const labelRad = arrowAngle * (Math.PI / 180)
+  const labelOffset = 16
+  const labelX = arrowMidX + Math.cos(labelRad) * labelOffset + (Math.cos(labelRad) >= 0 ? 6 : -6)
+  const labelY = arrowMidY + Math.sin(labelRad) * labelOffset + 4
+
   const rows = 3, cols = 4
   const cellW = 732 / cols, cellH = 244 / rows
 
@@ -175,6 +189,44 @@ export default function GoalFrame({
         <rect x={722} y={0} width={10} height={244} fill="#e0e0e0" stroke="#bbb" strokeWidth={1} />
         <rect x={0} y={0} width={732} height={10} fill="#e0e0e0" stroke="#bbb" strokeWidth={1} />
 
+        {/* Ball trajectory trail — speed-scaled */}
+        <line
+          x1={ballSvgX} y1={ballSvgY}
+          x2={GOAL_CENTER_X} y2={GOAL_CENTER_Y}
+          stroke={`rgba(255,255,255,${0.12 + speedScale * 0.08})`}
+          strokeWidth={trailWidth}
+          strokeDasharray={`${6 + speedScale * 3} ${4 + speedScale * 2}`}
+          strokeLinecap="round"
+          pointerEvents="none"
+        />
+        {/* Speed arrowhead at midpoint */}
+        <g
+          transform={`translate(${arrowMidX}, ${arrowMidY}) rotate(${arrowAngle})`}
+          pointerEvents="none"
+        >
+          <polygon
+            points={`${arrowHeadSize},0 ${-arrowHeadSize * 0.6},${-arrowHeadSize * 0.5} ${-arrowHeadSize * 0.6},${arrowHeadSize * 0.5}`}
+            fill={`rgba(255,255,255,${0.25 + speedScale * 0.15})`}
+            stroke={`rgba(255,255,255,${0.4 + speedScale * 0.1})`}
+            strokeWidth={1}
+            strokeLinejoin="round"
+          />
+        </g>
+        {/* Speed label along trajectory */}
+        <text
+          x={labelX}
+          y={labelY}
+          fill={`rgba(255,255,255,${0.3 + speedScale * 0.15})`}
+          fontSize={8 + speedScale * 2}
+          fontWeight="bold"
+          fontFamily="monospace"
+          pointerEvents="none"
+        >
+          {shotSpeed} km/h
+        </text>
+        {/* Goal center target dot */}
+        <circle cx={GOAL_CENTER_X} cy={GOAL_CENTER_Y} r={4.5} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.2)" strokeWidth={1} strokeDasharray="2 2" pointerEvents="none" />
+
         {/* Ground */}
         <rect x={10} y={232} width={712} height={12} fill="rgba(76,175,80,0.20)" />
         <text x={366} y={242} fill="rgba(255,255,255,0.3)" fontSize={9} textAnchor="middle">GROUND LEVEL</text>
@@ -202,15 +254,42 @@ export default function GoalFrame({
           <text x={gkSvgX} y={gkSvgY + 52} fill="#e74c3c" fontSize={10} textAnchor="middle" fontWeight="bold" fontFamily="monospace">GK</text>
         </g>
 
-        {/* Ball (draggable) */}
+        {/* Ball (draggable) — realistic soccer ball */}
         <g
           style={{ cursor: dragging === 'ball' ? 'grabbing' : 'grab', touchAction: 'none' }}
           opacity={dragging && dragging !== 'ball' ? 0.5 : 1}
           onPointerDown={handlePointerDown('ball')}
         >
-          <circle cx={ballSvgX} cy={ballSvgY} r={14} fill="#fff" stroke="#333" strokeWidth={2.5} />
-          <circle cx={ballSvgX} cy={ballSvgY} r={5} fill="none" stroke="#333" strokeWidth={1.5} />
-          <text x={ballSvgX} y={ballSvgY + 26} fill="#4CAF50" fontSize={11} textAnchor="middle" fontWeight="bold">BALL</text>
+          <g transform={`translate(${ballSvgX}, ${ballSvgY})`}>
+            {/* Shadow */}
+            <ellipse cx={0} cy={17} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
+
+            {/* Base white ball with sharp outline */}
+            <circle cx={0} cy={0} r={14} fill="#ffffff" stroke="#444" strokeWidth={1.5} />
+
+            {/* Central black pentagon */}
+            <path
+              d="M 0,-4.8 L 4.6,-1.5 L 2.8,3.9 L -2.8,3.9 L -4.6,-1.5 Z"
+              fill="#222" stroke="#111" strokeWidth={0.5}
+            />
+
+            {/* Seam lines radiating from pentagon vertices to the edge */}
+            <line x1={0} y1={-4.8} x2={0} y2={-14} stroke="#999" strokeWidth={0.8} />
+            <line x1={4.6} y1={-1.5} x2={13.8} y2={-4.5} stroke="#999" strokeWidth={0.8} />
+            <line x1={2.8} y1={3.9} x2={8.4} y2={11.7} stroke="#999" strokeWidth={0.8} />
+            <line x1={-2.8} y1={3.9} x2={-8.4} y2={11.7} stroke="#999" strokeWidth={0.8} />
+            <line x1={-4.6} y1={-1.5} x2={-13.8} y2={-4.5} stroke="#999" strokeWidth={0.8} />
+
+            {/* Small edge pentagons (dimples at seam junctions) */}
+            <path d="M 0,-12.2 L 1.2,-11.2 L 0.8,-10 L -0.8,-10 L -1.2,-11.2 Z" fill="#333" opacity={0.4} />
+            <path d="M 11.8,-4 L 10.8,-2.8 L 9.5,-3.2 L 9.5,-4.8 L 10.8,-5.2 Z" fill="#333" opacity={0.4} />
+            <path d="M 7.2,10 L 6,9 L 5.5,7.8 L 6.5,6.8 L 7.8,7.2 Z" fill="#333" opacity={0.4} />
+            <path d="M -7.2,10 L -6,9 L -5.5,7.8 L -6.5,6.8 L -7.8,7.2 Z" fill="#333" opacity={0.4} />
+            <path d="M -11.8,-4 L -10.8,-2.8 L -9.5,-3.2 L -9.5,-4.8 L -10.8,-5.2 Z" fill="#333" opacity={0.4} />
+
+            {/* Specular highlight for 3D depth */}
+            <ellipse cx={-4} cy={-5} rx={5} ry={3} fill="rgba(255,255,255,0.5)" transform="rotate(-30, -4, -5)" />
+          </g>
         </g>
       </svg>
 

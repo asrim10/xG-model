@@ -1,14 +1,76 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import ShotForm from '@/components/ShotForm'
 import SoccerPitch from '@/components/SoccerPitch'
 import GoalFrame from '@/components/GoalFrame'
 import ResultsPanel from '@/components/ResultsPanel'
 import XGComparisonChart from '@/components/XGComparisonChart'
 import type { ShotRequest, XGResponse, PSxGRequest, PSxGResponse } from '@/lib/types'
-import { DEFAULT_SHOT_REQUEST, DEFAULT_PSXG_REQUEST } from '@/lib/types'
+import { DEFAULT_SHOT_REQUEST, DEFAULT_PSXG_REQUEST, PITCH_WIDTH } from '@/lib/types'
 import { useTheme, THEMES } from '@/lib/ThemeContext'
+
+interface ShotPreset {
+  label: string
+  icon: string
+  shot: { x: number; y: number }
+  gk: { x: number; y: number }
+  defenders: [number, number][]
+  situation?: string
+  color: string
+}
+
+const SHOT_PRESETS: ShotPreset[] = [
+  {
+    label: '6-yard tap-in',
+    icon: '🎯',
+    shot: { x: 99, y: 34 },
+    gk: { x: 104, y: 34 },
+    defenders: [[101, 32]],
+    color: '#22C55E',
+  },
+  {
+    label: 'Edge of box',
+    icon: '📏',
+    shot: { x: 82, y: 34 },
+    gk: { x: 104, y: 34 },
+    defenders: [[90, 32], [92, 36], [88, 34]],
+    color: '#FF9800',
+  },
+  {
+    label: 'Tight angle',
+    icon: '📐',
+    shot: { x: 78, y: 20 },
+    gk: { x: 104, y: 34 },
+    defenders: [[90, 28], [93, 32]],
+    color: '#EF4444',
+  },
+  {
+    label: 'Long range',
+    icon: '🚀',
+    shot: { x: 65, y: 34 },
+    gk: { x: 104, y: 34 },
+    defenders: [],
+    color: '#9C27B0',
+  },
+  {
+    label: 'GK off pos',
+    icon: '🧤',
+    shot: { x: 90, y: 34 },
+    gk: { x: 70, y: 40 },
+    defenders: [],
+    color: '#00BCD4',
+  },
+  {
+    label: 'Penalty',
+    icon: '⬤',
+    shot: { x: 94, y: 34 },
+    gk: { x: 104, y: 34 },
+    defenders: [],
+    situation: 'Penalty',
+    color: '#EAB308',
+  },
+]
 
 export default function Home() {
   const [shotParams, setShotParams] = useState<ShotRequest>(DEFAULT_SHOT_REQUEST)
@@ -20,6 +82,8 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [showThemeDropdown, setShowThemeDropdown] = useState(false)
+  const [showVoronoi, setShowVoronoi] = useState(false)
+  const [showXgGrid, setShowXgGrid] = useState(false)
   const [history, setHistory] = useState<{
     params: ShotRequest; psxgParams: PSxGRequest;
     result: XGResponse; psxgResult: PSxGResponse | null
@@ -120,6 +184,44 @@ export default function Home() {
     setPsxgParams((prev) => ({ ...prev, gk_x: x, gk_y: y }))
   }, [])
 
+  const handlePreset = useCallback((preset: ShotPreset) => {
+    setShotParams((prev) => {
+      const toRight = prev.target_goal === 'right'
+      return {
+        ...prev,
+        shot_x: toRight ? preset.shot.x : PITCH_WIDTH - preset.shot.x,
+        shot_y: preset.shot.y,
+        gk_x: toRight ? preset.gk.x : PITCH_WIDTH - preset.gk.x,
+        gk_y: preset.gk.y,
+        defenders: preset.defenders,
+        shot_params: {
+          ...prev.shot_params,
+          situation: preset.situation ?? 'Open Play',
+          bodyPart: preset.situation === 'Penalty' && prev.shot_params.bodyPart === 'Head'
+            ? 'Right Foot'
+            : prev.shot_params.bodyPart,
+        },
+      }
+    })
+  }, [])
+
+  // Determine which preset is active based on current params
+  const activePresetIndex = useMemo(() => {
+    return SHOT_PRESETS.findIndex((p) => {
+      // Check both raw (right goal) and mirrored (left goal) coordinates
+      const rawSx = p.shot.x
+      const sx = Math.abs(shotParams.shot_x - rawSx) < 3 ||
+                 Math.abs(shotParams.shot_x - (PITCH_WIDTH - rawSx)) < 3
+      const rawGkx = p.gk.x
+      const gkx = Math.abs(shotParams.gk_x - rawGkx) < 3 ||
+                  Math.abs(shotParams.gk_x - (PITCH_WIDTH - rawGkx)) < 3
+      const sit = p.situation
+        ? shotParams.shot_params.situation === p.situation
+        : true
+      return sx && gkx && sit
+    })
+  }, [shotParams.shot_x, shotParams.gk_x, shotParams.shot_params.situation])
+
   const handleReset = () => {
     setShotParams(DEFAULT_SHOT_REQUEST)
     setPsxgParams(DEFAULT_PSXG_REQUEST)
@@ -130,6 +232,24 @@ export default function Home() {
   }
 
   const { theme, setTheme } = useTheme()
+
+  // Keyboard shortcuts — use refs to avoid re-registering listener on every render
+  const calculateRef = useRef(calculateAll)
+  calculateRef.current = calculateAll
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault()
+        calculateRef.current()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   return (
     <div className="min-h-full">
@@ -236,6 +356,36 @@ export default function Home() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-[1440px] mx-auto">
           {/* ── Left Column ── */}
           <div className="lg:col-span-2 space-y-6">
+            {/* Shot Presets */}
+            <div className="p-4 sm:p-5" style={{ background: 'var(--clr-surface-card)', border: '3px solid var(--clr-border)', boxShadow: '6px 6px 0px var(--clr-border)' }}>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="w-5 h-5 flex items-center justify-center text-[10px] text-black font-bold border-2" style={{ background: 'var(--clr-accent-yellow)', borderColor: 'var(--clr-border)' }}>⚡</span>
+                <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: 'var(--clr-text-primary)' }}>Shot Presets</h2>
+                <span className="text-[9px] font-bold uppercase tracking-wider ml-auto" style={{ color: 'var(--clr-text-tertiary)' }}>Click to set up instantly</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SHOT_PRESETS.map((preset, i) => (
+                  <button
+                    key={preset.label}
+                    onClick={() => handlePreset(preset)}
+                    className={`text-[10px] font-black px-2.5 py-1.5 border-2 uppercase tracking-wider transition-none ${
+                      activePresetIndex === i
+                        ? 'text-black'
+                        : ''
+                    }`}
+                    style={{
+                      boxShadow: '2px 2px 0px var(--clr-border)',
+                      backgroundColor: activePresetIndex === i ? preset.color : 'var(--clr-surface-elevated)',
+                      borderColor: 'var(--clr-border)',
+                      color: activePresetIndex === i ? '#000' : 'var(--clr-text-secondary)',
+                    }}
+                  >
+                    {preset.icon} {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Pitch */}
             <div className="p-4 sm:p-5" style={{ background: 'var(--clr-surface-card)', border: '3px solid var(--clr-border)', boxShadow: '6px 6px 0px var(--clr-border)' }}>
               <div className="flex items-center justify-between mb-3">
@@ -247,11 +397,40 @@ export default function Home() {
                   ({shotParams.shot_x.toFixed(0)},{shotParams.shot_y.toFixed(0)}) → {shotParams.target_goal === 'right' ? 'RIGHT' : 'LEFT'}
                 </span>
               </div>
+              {/* Display Toggles */}
+              <div className="flex justify-end gap-2 mb-2">
+                <button
+                  onClick={() => setShowXgGrid(!showXgGrid)}
+                  className="text-[10px] font-black px-2 py-1 border-2 uppercase tracking-wider transition-none"
+                  style={{
+                    boxShadow: '2px 2px 0px var(--clr-border)',
+                    backgroundColor: showXgGrid ? 'var(--clr-accent-orange)' : 'var(--clr-surface-elevated)',
+                    borderColor: 'var(--clr-border)',
+                    color: showXgGrid ? '#000' : 'var(--clr-text-secondary)',
+                  }}
+                >
+                  📊 xG Grid {showXgGrid ? 'ON' : 'OFF'}
+                </button>
+                <button
+                  onClick={() => setShowVoronoi(!showVoronoi)}
+                  className="text-[10px] font-black px-2 py-1 border-2 uppercase tracking-wider transition-none"
+                  style={{
+                    boxShadow: '2px 2px 0px var(--clr-border)',
+                    backgroundColor: showVoronoi ? 'var(--clr-accent-cyan)' : 'var(--clr-surface-elevated)',
+                    borderColor: 'var(--clr-border)',
+                    color: showVoronoi ? '#000' : 'var(--clr-text-secondary)',
+                  }}
+                >
+                  🔷 Voronoi {showVoronoi ? 'ON' : 'OFF'}
+                </button>
+              </div>
               <SoccerPitch
                 shot={{ x: shotParams.shot_x, y: shotParams.shot_y }}
                 gk={{ x: shotParams.gk_x, y: shotParams.gk_y }}
                 defenders={shotParams.defenders.map(([x, y]) => ({ x, y }))}
                 targetGoal={shotParams.target_goal}
+                showVoronoi={showVoronoi}
+                showXgGrid={showXgGrid}
                 onMoveShot={(pos) => setShotParams((prev) => ({ ...prev, shot_x: pos.x, shot_y: pos.y }))}
                 onMoveGk={(pos) => setShotParams((prev) => ({ ...prev, gk_x: pos.x, gk_y: pos.y }))}
                 onMoveDefender={(index, pos) => setShotParams((prev) => {
